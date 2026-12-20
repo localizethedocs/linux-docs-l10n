@@ -68,7 +68,7 @@
 
 <p></p>
 
-The goal of this project is to translate The Linux Kernel Documentation into multiple languages. Translations are contributed via the Crowdin platform, automatically synchronized with the GitHub repository, and can be previewed on GitHub Pages.
+The goal of this project is to translate *The Linux Kernel Documentation* into multiple languages. Translations are contributed via the Crowdin platform, automatically synchronized with the GitHub repository, and can be previewed on GitHub Pages.
 
 > [!NOTE]
 > The translation is <strong>unofficial</strong> and <strong>community-driven</strong>. If you find any inaccuracies, always refer to the <a href="https://docs.kernel.org">official documentation</a> or the <a href="https://git.kernel.org/pub/scm/linux/kernel/git/torvalds/linux.git">source repository</a> of the upstream project for the most reliable information.
