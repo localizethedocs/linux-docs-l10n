@@ -134,8 +134,6 @@ foreach(_LANGUAGE ${LANGUAGE_LIST})
     set(ENV_srctree             "${PROJ_OUT_REPO_DIR}")
     set(ENV_VARS_OF_COMMON      srctree=${ENV_srctree})
     set(HTML_BASEURL            "${BASEURL_HREF}")
-    set(CURRENT_LANGAUGE        "${_LANGTAG}")
-    set(CURRENT_VERSION         "${VERSION}")
     set(WARNING_FILE_PATH       "${PROJ_BINARY_DIR}/log-${SPHINX_BUILDER}-${VERSION}-${_LANGTAG}.txt")
     remove_cmake_message_indent()
     message("")
@@ -151,9 +149,7 @@ foreach(_LANGUAGE ${LANGUAGE_LIST})
                 -D templates_path=${TMPLS_TO_CONFIG_DIR}            # Relative to <configdir>.
                 -D gettext_compact=${SPHINX_GETTEXT_COMPACT}
                 -D gettext_additional_targets=${SPHINX_GETTEXT_TARGETS}
-                -D html_baseurl=${HTML_BASEURL}                     # Passed to 'custom.py'.
-                -D current_language=${CURRENT_LANGAUGE}             # Passed to 'custom.py'.
-                -D current_version=${CURRENT_VERSION}               # Passed to 'custom.py'.
+                -D html_baseurl=${HTML_BASEURL}
                 -w ${WARNING_FILE_PATH}
                 -j ${SPHINX_JOB_NUMBER}
                 ${SPHINX_VERBOSE_ARGS}
