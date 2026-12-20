@@ -13,7 +13,7 @@ var CONFIG_OPTIONS = {
     ["Index",   "https://projects.localizethedocs.org"],
     ["Crowdin", "https://localizethedocs.crowdin.com/linux-docs-l10n"],
     ["GitHub",  "https://github.com/localizethedocs/linux-docs-l10n"],
-    ["GitCode", "https://gitcode.com/localizethedocs/linux-docs-l10n"],
+    ["AtomGit", "https://atomgit.com/localizethedocs/linux-docs-l10n"],
     ["GitFlic", "https://gitflic.ru/project/localizethedocs/linux-docs-l10n"],
   ]
 };
