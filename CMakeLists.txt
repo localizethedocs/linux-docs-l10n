@@ -178,20 +178,11 @@ get_members_of_json_object(
 # - For "master":
 #   - Set VERSION_TYPE to "branch"
 #   - Set BRANCH_NAME  to "master"
-# - For "[MAJOR]":
-#   - Set VERSION_TYPE to "tag"
-#   - Set TAG_PATTERN  to "^v([MAJOR])\\.([0-9]+)(-rc[1-9][0-9]*)?$"
-#   - Set TAG_SUFFIX   to "-rc"
 #]============================================================]
 
 if     (VERSION MATCHES "^(master)$")
     set(VERSION_TYPE    "branch")
     set(BRANCH_NAME     "master")
-elseif (VERSION MATCHES "^([0-9]+)$")
-    set(MAJOR           "${CMAKE_MATCH_1}")
-    set(VERSION_TYPE    "tag")
-    set(TAG_PATTERN     "^v(${MAJOR})\\.([0-9]+)(-rc[1-9][0-9]*)?$")
-    set(TAG_SUFFIX      "-rc")
 else()
     message(FATAL_ERROR "Invalid VERSION value. (${VERSION})")
 endif()
@@ -268,14 +259,6 @@ if     (VERSION MATCHES "^(master)$")
     set(VERSION_OF_PYTHON   "3.12")
     set(VERSION_OF_SPHINX   "8.2")
     set(VERSION_OF_GRAPHVIZ "")
-elseif (VERSION MATCHES "^([0-9]+)$")
-    if     (VERSION VERSION_EQUAL "6")
-        set(VERSION_OF_PYTHON   "3.12")
-        set(VERSION_OF_SPHINX   "8.2")
-        set(VERSION_OF_GRAPHVIZ "")
-    else()
-        message(FATAL_ERROR "Invalid VERSION value. (${VERSION})")
-    endif()
 else()
     message(FATAL_ERROR "Invalid VERSION value. (${VERSION})")
 endif()
