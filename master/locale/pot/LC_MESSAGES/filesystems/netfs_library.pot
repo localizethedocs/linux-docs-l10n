@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: The Linux Kernel master\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-12-15 04:40+0000\n"
+"POT-Creation-Date: 2026-12-21 18:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -299,7 +299,7 @@ msgid ""
 msgstr ""
 
 #: ../../../filesystems/netfs_library.rst:219
-#: ../../../filesystems/netfs_library.rst:550
+#: ../../../filesystems/netfs_library.rst:571
 msgid "``inode``"
 msgstr ""
 
@@ -342,8 +342,8 @@ msgid ""
 msgstr ""
 
 #: ../../../filesystems/netfs_library.rst:240
-#: ../../../filesystems/netfs_library.rst:588
-#: ../../../filesystems/netfs_library.rst:711
+#: ../../../filesystems/netfs_library.rst:609
+#: ../../../filesystems/netfs_library.rst:732
 msgid "``flags``"
 msgstr ""
 
@@ -637,30 +637,58 @@ msgid ""
 "There is also a special API set for files for which the content must be read "
 "in a single RPC (and not written back) and is maintained as a monolithic "
 "blob (e.g. an AFS directory), though it can be stored and updated in the "
-"local cache::"
+"local cache."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:448
+#: ../../../filesystems/netfs_library.rst:443
 msgid ""
-"The first function reads from a file into the given buffer, reading from the "
-"cache in preference if the data is cached there; the second function allows "
-"the inode to be marked dirty, causing a later writeback; and the third "
-"function can be called from the writeback code to write the data to the "
-"cache, if there is one."
+"To start with, there's a function to synchronously read the contents of such "
+"a file into a buffer in a single operation::"
+msgstr ""
+
+#: ../../../filesystems/netfs_library.rst:450
+msgid "If such a file is modified locally, it can be marked dirty with::"
 msgstr ""
 
 #: ../../../filesystems/netfs_library.rst:454
 msgid ""
-"The inode should be marked ``NETFS_ICTX_SINGLE_NO_UPLOAD`` if this API is to "
-"be used.  The writeback function requires the buffer to be of ITER_FOLIOQ "
-"type."
+"which will schedule it for writeback later.  When the writeback eventually "
+"happens, the filesystem should call::"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:458
+#: ../../../filesystems/netfs_library.rst:462
+msgid "to write the data to the cache from its writepages method."
+msgstr ""
+
+#: ../../../filesystems/netfs_library.rst:464
+msgid ""
+"In both the read and writeback functions, the buffer needs to be rounded up "
+"to a multiple of the cache DIO size, with ``iter->count`` indicating the "
+"size of the buffer.  For the write function, ``len`` should indicate the "
+"size of the content which may be less than the buffer size.  The gap between "
+"``len`` and the buffer size should be cleared by the filesystem as this will "
+"be used as padding if the write size has to be increased (e.g. for the cache "
+"DIO)."
+msgstr ""
+
+#: ../../../filesystems/netfs_library.rst:471
+msgid ""
+"Note that, for the moment, rounding the buffer up to a multiple of PAGE_SIZE "
+"instead of the cache DIO size should suffice.  DIO size > PAGE_SIZE is not "
+"currently supported."
+msgstr ""
+
+#: ../../../filesystems/netfs_library.rst:475
+msgid ""
+"The inode should be marked ``NETFS_ICTX_SINGLE_NO_UPLOAD`` if this API is to "
+"be used."
+msgstr ""
+
+#: ../../../filesystems/netfs_library.rst:479
 msgid "Clearing Stale Post-EOF Pagecache"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:460
+#: ../../../filesystems/netfs_library.rst:481
 msgid ""
 "When a file is extended, data left in the pagecache past the old EOF by a "
 "write through an mmap must not be exposed as file content.  Netfslib clears "
@@ -669,7 +697,7 @@ msgid ""
 "holds the inode's ``i_rwsem`` exclusively across the whole resize::"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:469
+#: ../../../filesystems/netfs_library.rst:490
 msgid ""
 "This zeroes any such data within the ``[from, to)`` hole to be made, where "
 "@from is the old EOF and @to is the new one, and the caller must have "
@@ -680,7 +708,7 @@ msgid ""
 "extending write can't lose data."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:477
+#: ../../../filesystems/netfs_library.rst:498
 msgid ""
 "This overlaps with ``pagecache_isize_extended()`` but can't reuse it: that "
 "helper is keyed on a sub-page block size and is a no-op when the block size "
@@ -689,11 +717,11 @@ msgid ""
 "probably be reflected in the other to keep them in sync."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:484
+#: ../../../filesystems/netfs_library.rst:505
 msgid "High-Level VM API"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:486
+#: ../../../filesystems/netfs_library.rst:507
 msgid ""
 "Netfslib also provides a number of sets of API calls for the filesystem to "
 "delegate VM operations to.  Again, netfslib, in turn, will call out to the "
@@ -701,208 +729,208 @@ msgid ""
 "places for it to intervene at various times::"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:499
+#: ../../../filesystems/netfs_library.rst:520
 msgid ""
 "These are ``address_space_operations`` methods and can be set directly in "
 "the operations table."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:503
+#: ../../../filesystems/netfs_library.rst:524
 msgid "Deprecated PG_private_2 API"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:505
+#: ../../../filesystems/netfs_library.rst:526
 msgid ""
 "There is also a deprecated function for filesystems that still use the ``-"
 ">write_begin`` method::"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:512
+#: ../../../filesystems/netfs_library.rst:533
 msgid "It uses the deprecated PG_private_2 flag and so should not be used."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:516
+#: ../../../filesystems/netfs_library.rst:537
 msgid "I/O Request API"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:518
+#: ../../../filesystems/netfs_library.rst:539
 msgid ""
 "The I/O request API comprises a number of structures and a number of "
 "functions that the filesystem may need to use."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:522
+#: ../../../filesystems/netfs_library.rst:543
 msgid "Request Structure"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:524
+#: ../../../filesystems/netfs_library.rst:545
 msgid ""
 "The request structure manages the request as a whole, holding some resources "
 "and state on behalf of the filesystem and tracking the collection of "
 "results::"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:543
+#: ../../../filesystems/netfs_library.rst:564
 msgid ""
 "Many of the fields are for internal use, but the fields shown here are of "
 "interest to the filesystem:"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:546
+#: ../../../filesystems/netfs_library.rst:567
 msgid "``origin``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:548
+#: ../../../filesystems/netfs_library.rst:569
 msgid ""
 "The origin of the request (readahead, read_folio, DIO read, writeback, ...)."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:551
+#: ../../../filesystems/netfs_library.rst:572
 msgid "``mapping``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:553
+#: ../../../filesystems/netfs_library.rst:574
 msgid ""
 "The inode and the address space of the file being read from.  The mapping "
 "may or may not point to inode->i_data."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:556
+#: ../../../filesystems/netfs_library.rst:577
 msgid "``group``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:558
+#: ../../../filesystems/netfs_library.rst:579
 msgid ""
 "The writeback group this request is dealing with or NULL.  This holds a ref "
 "on the group."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:561
+#: ../../../filesystems/netfs_library.rst:582
 msgid "``io_streams``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:563
+#: ../../../filesystems/netfs_library.rst:584
 msgid ""
 "The parallel streams of subrequests available to the request.  Currently two "
 "are available, but this may be made extensible in future.  ``NR_IO_STREAMS`` "
 "indicates the size of the array."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:567
+#: ../../../filesystems/netfs_library.rst:588
 msgid "``netfs_priv``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:568
+#: ../../../filesystems/netfs_library.rst:589
 msgid "``netfs_priv2``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:570
+#: ../../../filesystems/netfs_library.rst:591
 msgid ""
 "The network filesystem's private data.  The value for this can be passed in "
 "to the helper functions or set during the request."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:573
-#: ../../../filesystems/netfs_library.rst:698
+#: ../../../filesystems/netfs_library.rst:594
+#: ../../../filesystems/netfs_library.rst:719
 msgid "``start``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:574
-#: ../../../filesystems/netfs_library.rst:699
+#: ../../../filesystems/netfs_library.rst:595
+#: ../../../filesystems/netfs_library.rst:720
 msgid "``len``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:576
+#: ../../../filesystems/netfs_library.rst:597
 msgid ""
 "The file position of the start of the read request and the length.  These "
 "may be altered by the ->expand_readahead() op."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:579
+#: ../../../filesystems/netfs_library.rst:600
 msgid "``i_size``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:581
+#: ../../../filesystems/netfs_library.rst:602
 msgid "The size of the file at the start of the request."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:583
+#: ../../../filesystems/netfs_library.rst:604
 msgid "``debug_id``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:585
+#: ../../../filesystems/netfs_library.rst:606
 msgid ""
 "A number allocated to this operation that can be displayed in trace lines "
 "for reference."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:590
+#: ../../../filesystems/netfs_library.rst:611
 msgid ""
 "Flags for managing and controlling the operation of the request.  Some of "
 "these may be of interest to the filesystem:"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:593
+#: ../../../filesystems/netfs_library.rst:614
 msgid "``NETFS_RREQ_RETRYING``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:595
+#: ../../../filesystems/netfs_library.rst:616
 msgid "Netfslib sets this when generating retries."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:597
+#: ../../../filesystems/netfs_library.rst:618
 msgid "``NETFS_RREQ_PAUSE``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:599
+#: ../../../filesystems/netfs_library.rst:620
 msgid ""
 "The filesystem can set this to request to pause the library's subrequest "
 "issuing loop - but care needs to be taken as netfslib may also set it."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:602
+#: ../../../filesystems/netfs_library.rst:623
 msgid "``NETFS_RREQ_NONBLOCK``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:603
+#: ../../../filesystems/netfs_library.rst:624
 msgid "``NETFS_RREQ_BLOCKED``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:605
+#: ../../../filesystems/netfs_library.rst:626
 msgid ""
 "Netfslib sets the first to indicate that non-blocking mode was set by the "
 "caller and the filesystem can set the second to indicate that it would have "
 "had to block."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:609
+#: ../../../filesystems/netfs_library.rst:630
 msgid "``NETFS_RREQ_USE_PGPRIV2``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:611
+#: ../../../filesystems/netfs_library.rst:632
 msgid ""
 "The filesystem can set this if it wants to use PG_private_2 to track whether "
 "a folio is being written to the cache.  This is deprecated as PG_private_2 "
 "is going to go away."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:615
+#: ../../../filesystems/netfs_library.rst:636
 msgid ""
 "If the filesystem wants more private data than is afforded by this "
 "structure, then it should wrap it and provide its own allocator."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:619
+#: ../../../filesystems/netfs_library.rst:640
 msgid "Stream Structure"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:621
+#: ../../../filesystems/netfs_library.rst:642
 msgid ""
 "A request is comprised of one or more parallel streams and each stream may "
 "be aimed at a different target."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:624
+#: ../../../filesystems/netfs_library.rst:645
 msgid ""
 "For read requests, only stream 0 is used.  This can contain a mixture of "
 "subrequests aimed at different sources.  For write requests, stream 0 is "
@@ -912,42 +940,42 @@ msgid ""
 "filesystem can mark the stream available."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:631
+#: ../../../filesystems/netfs_library.rst:652
 msgid "The stream struct looks like::"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:642
+#: ../../../filesystems/netfs_library.rst:663
 msgid "A number of members are available for access/use by the filesystem:"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:644
-#: ../../../filesystems/netfs_library.rst:750
+#: ../../../filesystems/netfs_library.rst:665
+#: ../../../filesystems/netfs_library.rst:771
 msgid "``stream_nr``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:646
+#: ../../../filesystems/netfs_library.rst:667
 msgid "The number of the stream within the request."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:648
+#: ../../../filesystems/netfs_library.rst:669
 msgid "``avail``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:650
+#: ../../../filesystems/netfs_library.rst:671
 msgid ""
 "True if the stream is available for use.  The filesystem should set this on "
 "stream zero if in ->begin_writeback()."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:653
+#: ../../../filesystems/netfs_library.rst:674
 msgid "``sreq_max_len``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:654
+#: ../../../filesystems/netfs_library.rst:675
 msgid "``sreq_max_segs``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:656
+#: ../../../filesystems/netfs_library.rst:677
 msgid ""
 "These are set by the filesystem or the cache in ->prepare_read() or "
 "->prepare_write() for each subrequest to indicate the maximum number of "
@@ -955,62 +983,62 @@ msgid ""
 "subrequest can support."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:661
+#: ../../../filesystems/netfs_library.rst:682
 msgid "``submit_extendable_to``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:663
+#: ../../../filesystems/netfs_library.rst:684
 msgid ""
 "The size that a subrequest can be rounded up to beyond the EOF, given the "
 "available buffer.  This allows the cache to work out if it can do a DIO read "
 "or write that straddles the EOF marker."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:668
+#: ../../../filesystems/netfs_library.rst:689
 msgid "Subrequest Structure"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:670
+#: ../../../filesystems/netfs_library.rst:691
 msgid ""
 "Individual units of I/O are managed by the subrequest structure.  These "
 "represent slices of the overall request and run independently::"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:686
+#: ../../../filesystems/netfs_library.rst:707
 msgid ""
 "Each subrequest is expected to access a single source, though the library "
 "will handle falling back from one source type to another.  The members are:"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:689
+#: ../../../filesystems/netfs_library.rst:710
 msgid "``rreq``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:691
+#: ../../../filesystems/netfs_library.rst:712
 msgid "A pointer to the read request."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:693
+#: ../../../filesystems/netfs_library.rst:714
 msgid "``io_iter``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:695
+#: ../../../filesystems/netfs_library.rst:716
 msgid ""
 "An I/O iterator representing a slice of the buffer to be read into or "
 "written from."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:701
+#: ../../../filesystems/netfs_library.rst:722
 msgid ""
 "The file position of the start of this slice of the read request and the "
 "length."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:704
+#: ../../../filesystems/netfs_library.rst:725
 msgid "``transferred``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:706
+#: ../../../filesystems/netfs_library.rst:727
 msgid ""
 "The amount of data transferred so far for this subrequest.  This should be "
 "added to with the length of the transfer made by this issuance of the "
@@ -1018,27 +1046,27 @@ msgid ""
 "reissued to continue."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:713
+#: ../../../filesystems/netfs_library.rst:734
 msgid ""
 "Flags for managing the subrequest.  There are a number of interest to the "
 "filesystem or cache:"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:716
+#: ../../../filesystems/netfs_library.rst:737
 msgid "``NETFS_SREQ_MADE_PROGRESS``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:718
+#: ../../../filesystems/netfs_library.rst:739
 msgid ""
 "Set by the filesystem to indicates that at least one byte of data was read "
 "or written."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:721
+#: ../../../filesystems/netfs_library.rst:742
 msgid "``NETFS_SREQ_HIT_EOF``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:723
+#: ../../../filesystems/netfs_library.rst:744
 msgid ""
 "The filesystem should set this if a read hit the EOF on the file (in which "
 "case ``transferred`` should stop at the EOF).  Netfslib may expand the "
@@ -1047,79 +1075,79 @@ msgid ""
 "than is available.  The library will clear any excess pagecache."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:729
+#: ../../../filesystems/netfs_library.rst:750
 msgid "``NETFS_SREQ_CLEAR_TAIL``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:731
+#: ../../../filesystems/netfs_library.rst:752
 msgid ""
 "The filesystem can set this to indicate that the remainder of the slice, "
 "from transferred to len, should be cleared.  Do not set if HIT_EOF is set."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:734
+#: ../../../filesystems/netfs_library.rst:755
 msgid "``NETFS_SREQ_NEED_RETRY``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:736
+#: ../../../filesystems/netfs_library.rst:757
 msgid "The filesystem can set this to tell netfslib to retry the subrequest."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:738
+#: ../../../filesystems/netfs_library.rst:759
 msgid "``NETFS_SREQ_BOUNDARY``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:740
+#: ../../../filesystems/netfs_library.rst:761
 msgid ""
 "This can be set by the filesystem on a subrequest to indicate that it ends "
 "at a boundary with the filesystem structure (e.g. at the end of a Ceph "
 "object).  It tells netfslib not to retile subrequests across it."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:744
+#: ../../../filesystems/netfs_library.rst:765
 msgid "``error``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:746
+#: ../../../filesystems/netfs_library.rst:767
 msgid ""
 "This is for the filesystem to store result of the subrequest.  It should be "
 "set to 0 if successful and a negative error code otherwise."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:749
+#: ../../../filesystems/netfs_library.rst:770
 msgid "``debug_index``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:752
+#: ../../../filesystems/netfs_library.rst:773
 msgid ""
 "A number allocated to this slice that can be displayed in trace lines for "
 "reference and the number of the request stream that it belongs to."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:755
+#: ../../../filesystems/netfs_library.rst:776
 msgid ""
 "If necessary, the filesystem can get and put extra refs on the subrequest it "
 "is given::"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:763
+#: ../../../filesystems/netfs_library.rst:784
 msgid ""
 "using netfs trace codes to indicate the reason.  Care must be taken, "
 "however, as once control of the subrequest is returned to netfslib, the same "
 "subrequest can be reissued/retried."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:768
+#: ../../../filesystems/netfs_library.rst:789
 msgid "Filesystem Methods"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:770
+#: ../../../filesystems/netfs_library.rst:791
 msgid ""
 "The filesystem sets a table of operations in ``netfs_inode`` for netfslib to "
 "use::"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:793
+#: ../../../filesystems/netfs_library.rst:814
 msgid ""
 "The table starts with a pair of optional pointers to memory pools from which "
 "requests and subrequests can be allocated.  If these are not given, netfslib "
@@ -1128,35 +1156,35 @@ msgid ""
 "pools. Netfslib will allocate directly from the pools."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:799
-#: ../../../filesystems/netfs_library.rst:1003
+#: ../../../filesystems/netfs_library.rst:820
+#: ../../../filesystems/netfs_library.rst:1024
 msgid "The methods defined in the table are:"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:801
+#: ../../../filesystems/netfs_library.rst:822
 msgid "``init_request()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:802
+#: ../../../filesystems/netfs_library.rst:823
 msgid "``free_request()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:803
+#: ../../../filesystems/netfs_library.rst:824
 msgid "``free_subrequest()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:805
+#: ../../../filesystems/netfs_library.rst:826
 msgid ""
 "[Optional] A filesystem may implement these to initialise or clean up any "
 "resources that it attaches to the request or subrequest."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:808
-#: ../../../filesystems/netfs_library.rst:1009
+#: ../../../filesystems/netfs_library.rst:829
+#: ../../../filesystems/netfs_library.rst:1030
 msgid "``expand_readahead()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:810
+#: ../../../filesystems/netfs_library.rst:831
 msgid ""
 "[Optional] This is called to allow the filesystem to expand the size of a "
 "readahead request.  The filesystem gets to expand the request in both "
@@ -1165,40 +1193,40 @@ msgid ""
 "the request first."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:816
+#: ../../../filesystems/netfs_library.rst:837
 msgid ""
 "Expansion is communicated by changing ->start and ->len in the request "
 "structure.  Note that if any change is made, ->len must be increased by at "
 "least as much as ->start is reduced."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:820
-#: ../../../filesystems/netfs_library.rst:1015
+#: ../../../filesystems/netfs_library.rst:841
+#: ../../../filesystems/netfs_library.rst:1036
 msgid "``prepare_read()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:822
+#: ../../../filesystems/netfs_library.rst:843
 msgid ""
 "[Optional] This is called to allow the filesystem to limit the size of a "
 "subrequest.  It may also limit the number of individual regions in iterator, "
 "such as required by RDMA.  This information should be set on stream zero in::"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:829
+#: ../../../filesystems/netfs_library.rst:850
 msgid ""
 "The filesystem can use this, for example, to chop up a request that has to "
 "be split across multiple servers or to put multiple reads in flight."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:832
+#: ../../../filesystems/netfs_library.rst:853
 msgid "Zero should be returned on success and an error code otherwise."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:834
+#: ../../../filesystems/netfs_library.rst:855
 msgid "``issue_read()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:836
+#: ../../../filesystems/netfs_library.rst:857
 msgid ""
 "[Required] Netfslib calls this to dispatch a subrequest to the server for "
 "reading.  In the subrequest, ->start, ->len and ->transferred indicate what "
@@ -1206,7 +1234,7 @@ msgid ""
 "used."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:841
+#: ../../../filesystems/netfs_library.rst:862
 msgid ""
 "There is no return value; the ``netfs_read_subreq_terminated()`` function "
 "should be called to indicate that the subrequest completed either way. "
@@ -1214,7 +1242,7 @@ msgid ""
 "termination can be done asynchronously."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:846
+#: ../../../filesystems/netfs_library.rst:867
 msgid ""
 "Note: the filesystem must not deal with setting folios uptodate, unlocking "
 "them or dropping their refs - the library deals with this as it may have to "
@@ -1222,21 +1250,21 @@ msgid ""
 "the set of folios."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:851
+#: ../../../filesystems/netfs_library.rst:872
 msgid "``done()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:853
+#: ../../../filesystems/netfs_library.rst:874
 msgid ""
 "[Optional] This is called after the folios in a read request have all been "
 "unlocked (and marked uptodate if applicable)."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:856
+#: ../../../filesystems/netfs_library.rst:877
 msgid "``update_i_size()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:858
+#: ../../../filesystems/netfs_library.rst:879
 msgid ""
 "[Optional] This is invoked by netfslib at various points during the write "
 "paths to ask the filesystem to update its idea of the file size.  If not "
@@ -1244,21 +1272,21 @@ msgid ""
 "cookie."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:863
+#: ../../../filesystems/netfs_library.rst:884
 msgid "``post_modify()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:865
+#: ../../../filesystems/netfs_library.rst:886
 msgid ""
 "[Optional] This is called after netfslib writes to the pagecache or when it "
 "allows an mmap'd page to be marked as writable."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:868
+#: ../../../filesystems/netfs_library.rst:889
 msgid "``begin_writeback()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:870
+#: ../../../filesystems/netfs_library.rst:891
 msgid ""
 "[Optional] Netfslib calls this when processing a writeback request if it "
 "finds a dirty page that isn't simply marked NETFS_FOLIO_COPY_TO_CACHE, "
@@ -1267,11 +1295,11 @@ msgid ""
 "a write."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:876
+#: ../../../filesystems/netfs_library.rst:897
 msgid "``prepare_write()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:878
+#: ../../../filesystems/netfs_library.rst:899
 msgid ""
 "[Optional] This is called to allow the filesystem to limit the size of a "
 "subrequest.  It may also limit the number of individual regions in iterator, "
@@ -1279,25 +1307,25 @@ msgid ""
 "the subrequest belongs::"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:886
-#: ../../../filesystems/netfs_library.rst:1057
+#: ../../../filesystems/netfs_library.rst:907
+#: ../../../filesystems/netfs_library.rst:1078
 msgid ""
 "The filesystem can use this, for example, to chop up a request that has to "
 "be split across multiple servers or to put multiple writes in flight."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:889
+#: ../../../filesystems/netfs_library.rst:910
 msgid ""
 "This is not permitted to return an error.  Instead, in the event of failure, "
 "``netfs_prepare_write_failed()`` must be called."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:892
-#: ../../../filesystems/netfs_library.rst:1063
+#: ../../../filesystems/netfs_library.rst:913
+#: ../../../filesystems/netfs_library.rst:1084
 msgid "``issue_write()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:894
+#: ../../../filesystems/netfs_library.rst:915
 msgid ""
 "[Required] This is used to dispatch a subrequest to the server for writing. "
 "In the subrequest, ->start, ->len and ->transferred indicate what data "
@@ -1305,8 +1333,8 @@ msgid ""
 "used."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:899
-#: ../../../filesystems/netfs_library.rst:1070
+#: ../../../filesystems/netfs_library.rst:920
+#: ../../../filesystems/netfs_library.rst:1091
 msgid ""
 "There is no return value; the ``netfs_write_subreq_terminated()`` function "
 "should be called to indicate that the subrequest completed either way. "
@@ -1314,18 +1342,18 @@ msgid ""
 "termination can be done asynchronously."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:904
+#: ../../../filesystems/netfs_library.rst:925
 msgid ""
 "Note: the filesystem must not deal with removing the dirty or writeback "
 "marks on folios involved in the operation and should not take refs or pins "
 "on them, but should leave retention to netfslib."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:908
+#: ../../../filesystems/netfs_library.rst:929
 msgid "``retry_request()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:910
+#: ../../../filesystems/netfs_library.rst:931
 msgid ""
 "[Optional] Netfslib calls this at the beginning of a retry cycle.  This "
 "allows the filesystem to examine the state of the request, the subrequests "
@@ -1333,22 +1361,22 @@ msgid ""
 "renegotiate resources."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:915
+#: ../../../filesystems/netfs_library.rst:936
 msgid "``invalidate_cache()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:917
+#: ../../../filesystems/netfs_library.rst:938
 msgid ""
 "[Optional] This is called by netfslib to invalidate data stored in the local "
 "cache in the event that writing to the local cache fails, providing updated "
 "coherency data that netfs can't provide."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:922
+#: ../../../filesystems/netfs_library.rst:943
 msgid "Terminating a subrequest"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:924
+#: ../../../filesystems/netfs_library.rst:945
 msgid ""
 "When a subrequest completes, there are a number of functions that the cache "
 "or subrequest can call to inform netfslib of the status change.  One "
@@ -1356,58 +1384,58 @@ msgid ""
 "stage and acts synchronously:"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:929
+#: ../../../filesystems/netfs_library.rst:950
 msgid ""
 "``void netfs_prepare_write_failed(struct netfs_io_subrequest *subreq);``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:931
+#: ../../../filesystems/netfs_library.rst:952
 msgid ""
 "Indicate that the ->prepare_write() call failed.  The ``error`` field should "
 "have been updated."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:934
+#: ../../../filesystems/netfs_library.rst:955
 msgid ""
 "Note that ->prepare_read() can return an error as a read can simply be "
 "aborted. Dealing with writeback failure is trickier."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:937
+#: ../../../filesystems/netfs_library.rst:958
 msgid ""
 "The other functions are used for subrequests that got as far as being issued:"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:939
+#: ../../../filesystems/netfs_library.rst:960
 msgid ""
 "``void netfs_read_subreq_terminated(struct netfs_io_subrequest *subreq);``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:941
+#: ../../../filesystems/netfs_library.rst:962
 msgid ""
 "Tell netfslib that a read subrequest has terminated.  The ``error``, "
 "``flags`` and ``transferred`` fields should have been updated."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:944
+#: ../../../filesystems/netfs_library.rst:965
 msgid ""
 "``void netfs_write_subrequest_terminated(void *_op, ssize_t "
 "transferred_or_error);``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:946
+#: ../../../filesystems/netfs_library.rst:967
 msgid ""
 "Tell netfslib that a write subrequest has terminated.  Either the amount of "
 "data processed or the negative error code can be passed in.  This is can be "
 "used as a kiocb completion function."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:950
+#: ../../../filesystems/netfs_library.rst:971
 msgid ""
 "``void netfs_read_subreq_progress(struct netfs_io_subrequest *subreq);``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:952
+#: ../../../filesystems/netfs_library.rst:973
 msgid ""
 "This is provided to optionally update netfslib on the incremental progress "
 "of a read, allowing some folios to be unlocked early and does not actually "
@@ -1415,23 +1443,23 @@ msgid ""
 "updated."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:958
+#: ../../../filesystems/netfs_library.rst:979
 msgid "Local Cache API"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:960
+#: ../../../filesystems/netfs_library.rst:981
 msgid ""
 "Netfslib provides a separate API for a local cache to implement, though it "
 "provides some somewhat similar routines to the filesystem request API."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:963
+#: ../../../filesystems/netfs_library.rst:984
 msgid ""
 "Firstly, the netfs_io_request object contains a place for the cache to hang "
 "its state::"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:974
+#: ../../../filesystems/netfs_library.rst:995
 msgid ""
 "This contains an operations table pointer and two private pointers plus the "
 "debug ID of the fscache cookie for tracing purposes and an invalidation "
@@ -1439,72 +1467,72 @@ msgid ""
 "subrequests to be invalidated after completion."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:979
+#: ../../../filesystems/netfs_library.rst:1000
 msgid "The cache operation table looks like the following::"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:997
+#: ../../../filesystems/netfs_library.rst:1018
 msgid "With a termination handler function pointer::"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1005
+#: ../../../filesystems/netfs_library.rst:1026
 msgid "``end_operation()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1007
+#: ../../../filesystems/netfs_library.rst:1028
 msgid ""
 "[Required] Called to clean up the resources at the end of the read request."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1011
+#: ../../../filesystems/netfs_library.rst:1032
 msgid ""
 "[Optional] Called at the beginning of a readahead operation to allow the "
 "cache to expand a request in either direction.  This allows the cache to "
 "size the request appropriately for the cache granularity."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1017
+#: ../../../filesystems/netfs_library.rst:1038
 msgid ""
 "[Required] Called to configure the next slice of a request.  ->start and "
 "->len in the subrequest indicate where and how big the next slice can be; "
 "the cache gets to reduce the length to match its granularity requirements."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1021
+#: ../../../filesystems/netfs_library.rst:1042
 msgid ""
 "The function is passed pointers to the start and length in its parameters, "
 "plus the size of the file for reference, and adjusts the start and length "
 "appropriately.  It should return one of:"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1025
+#: ../../../filesystems/netfs_library.rst:1046
 msgid "``NETFS_FILL_WITH_ZEROES``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1026
+#: ../../../filesystems/netfs_library.rst:1047
 msgid "``NETFS_DOWNLOAD_FROM_SERVER``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1027
+#: ../../../filesystems/netfs_library.rst:1048
 msgid "``NETFS_READ_FROM_CACHE``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1028
+#: ../../../filesystems/netfs_library.rst:1049
 msgid "``NETFS_INVALID_READ``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1030
+#: ../../../filesystems/netfs_library.rst:1051
 msgid ""
 "to indicate whether the slice should just be cleared or whether it should be "
 "downloaded from the server or read from the cache - or whether slicing "
 "should be given up at the current point."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1034
+#: ../../../filesystems/netfs_library.rst:1055
 msgid "``read()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1036
+#: ../../../filesystems/netfs_library.rst:1057
 msgid ""
 "[Required] Called to read from the cache.  The start file offset is given "
 "along with an iterator to read to, which gives the length also.  It can be "
@@ -1512,7 +1540,7 @@ msgid ""
 "data."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1041
+#: ../../../filesystems/netfs_library.rst:1062
 msgid ""
 "Also provided is a pointer to a termination handler function and private "
 "data to pass to that function.  The termination function should be called "
@@ -1521,11 +1549,11 @@ msgid ""
 "context."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1047
+#: ../../../filesystems/netfs_library.rst:1068
 msgid "``prepare_write_subreq()``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1049
+#: ../../../filesystems/netfs_library.rst:1070
 msgid ""
 "[Required] This is called to allow the cache to limit the size of a "
 "subrequest.  It may also limit the number of individual regions in iterator, "
@@ -1533,113 +1561,113 @@ msgid ""
 "which the subrequest belongs::"
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1060
+#: ../../../filesystems/netfs_library.rst:1081
 msgid ""
 "This is not permitted to return an error.  In the event of failure, "
 "``netfs_prepare_write_failed()`` must be called."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1065
+#: ../../../filesystems/netfs_library.rst:1086
 msgid ""
 "[Required] This is used to dispatch a subrequest to the cache for writing. "
 "In the subrequest, ->start, ->len and ->transferred indicate what data "
 "should be written to the cache and ->io_iter indicates the buffer to be used."
 msgstr ""
 
-#: ../../../filesystems/netfs_library.rst:1077
+#: ../../../filesystems/netfs_library.rst:1098
 msgid "API Function Reference"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:29
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:29
 msgid "Start an fscache write on a folio. [DEPRECATED]"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:33
-#: ../include/linux/netfs.h:495 ../include/linux/netfs.h:507
-#: ../include/linux/netfs.h:582 ../include/linux/netfs.h:657
-#: ../include/linux/netfs.h:755 ../include/linux/netfs.h:785
-#: ../include/linux/netfs.h:829 ../include/linux/netfs.h:844
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:442
-#: ../fs/netfs/buffered_read.c:632 ../fs/netfs/buffered_read.c:742
-#: ../fs/netfs/buffered_read.c:914 ../fs/netfs/buffered_read.c:954
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:33
+#: ../include/linux/netfs.h:482 ../include/linux/netfs.h:494
+#: ../include/linux/netfs.h:569 ../include/linux/netfs.h:644
+#: ../include/linux/netfs.h:742 ../include/linux/netfs.h:772
+#: ../include/linux/netfs.h:816 ../include/linux/netfs.h:831
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:451
+#: ../fs/netfs/buffered_read.c:639 ../fs/netfs/buffered_read.c:749
+#: ../fs/netfs/buffered_read.c:921 ../fs/netfs/buffered_read.c:961
 msgid "**Parameters**"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:35
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:631
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:35
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:638
 msgid "``struct folio *folio``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:30
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:30
 msgid "The folio."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:32
-#: ../include/linux/netfs.h:494 ../include/linux/netfs.h:506
-#: ../include/linux/netfs.h:581 ../include/linux/netfs.h:659
-#: ../include/linux/netfs.h:756 ../include/linux/netfs.h:786
-#: ../include/linux/netfs.h:828 ../include/linux/netfs.h:843
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:441
-#: ../fs/netfs/buffered_read.c:632 ../fs/netfs/buffered_read.c:747
-#: ../fs/netfs/buffered_read.c:914 ../fs/netfs/buffered_read.c:954
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:32
+#: ../include/linux/netfs.h:481 ../include/linux/netfs.h:493
+#: ../include/linux/netfs.h:568 ../include/linux/netfs.h:646
+#: ../include/linux/netfs.h:743 ../include/linux/netfs.h:773
+#: ../include/linux/netfs.h:815 ../include/linux/netfs.h:830
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:450
+#: ../fs/netfs/buffered_read.c:639 ../fs/netfs/buffered_read.c:754
+#: ../fs/netfs/buffered_read.c:921 ../fs/netfs/buffered_read.c:961
 msgid "**Description**"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:31
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:31
 msgid ""
 "Call this function before writing a folio to a local cache.  Starting a "
 "second write before the first one finishes is not allowed."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:34
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:34
 msgid "Note that this should no longer be used."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:491
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:478
 msgid "Get the netfs inode context from the inode"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:497
-#: ../include/linux/netfs.h:846
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:484
+#: ../include/linux/netfs.h:833
 msgid "``struct inode *inode``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:492
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:479
 msgid "The inode to query"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:493
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:480
 msgid ""
 "Get the netfs lib inode context from the network filesystem's inode.  The "
 "context struct is expected to directly follow on from the VFS inode struct."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:503
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:490
 msgid "Read remote_i_size safely"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:509
-#: ../include/linux/netfs.h:584 ../include/linux/netfs.h:659
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:496
+#: ../include/linux/netfs.h:571 ../include/linux/netfs.h:646
 msgid "``const struct inode *inode``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:504
-#: ../include/linux/netfs.h:579 ../include/linux/netfs.h:654
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:491
+#: ../include/linux/netfs.h:566 ../include/linux/netfs.h:641
 msgid "The inode to access"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:505
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:492
 msgid ""
 "Read remote_i_size safely without the potential for tearing on 32-bit arches."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:508
-#: ../include/linux/netfs.h:583 ../include/linux/netfs.h:661
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:495
+#: ../include/linux/netfs.h:570 ../include/linux/netfs.h:648
 msgid "**NOTE**"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:509
-#: ../include/linux/netfs.h:584 ../include/linux/netfs.h:662
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:496
+#: ../include/linux/netfs.h:571 ../include/linux/netfs.h:649
 msgid ""
 "in a 32bit arch with a preemptable kernel and an UP compile the i_size_read/"
 "write must be atomic with respect to the local cpu (unlike with preempt "
@@ -1650,140 +1678,140 @@ msgid ""
 "makes no difference if preempt is enabled or not."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:578
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:565
 msgid "Read zero_point safely"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:580
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:567
 msgid ""
 "Read zero_point safely without the potential for tearing on 32-bit arches."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:653
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:640
 msgid "Read remote_i_size and zero_point safely"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:656
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:643
 msgid "``uoff_t *i_size``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:655
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:642
 msgid "Where to return the local file size."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:657
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:644
 msgid "``uoff_t *remote_i_size``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:656
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:643
 msgid "Where to return the size of the file on the server"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:658
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:645
 msgid "``uoff_t *zero_point``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:657
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:644
 msgid "Where to return the the point beyond which the server has no data"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:658
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:645
 msgid ""
 "Read remote_i_size and zero_point safely without the potential for tearing "
 "on 32-bit arches."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:751
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:738
 msgid "Initialise a netfslib inode context"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:757
-#: ../include/linux/netfs.h:831 ../../../filesystems/netfs_library:1080:
-#: ../fs/netfs/buffered_read.c:744
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:744
+#: ../include/linux/netfs.h:818 ../../../filesystems/netfs_library:1101:
+#: ../fs/netfs/buffered_read.c:751
 msgid "``struct netfs_inode *ctx``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:752
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:739
 msgid "The netfs inode to initialise"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:754
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:741
 msgid "``const struct netfs_request_ops *ops``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:753
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:740
 msgid "The netfs's operations list"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:755
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:742
 msgid "``bool use_zero_point``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:754
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:741
 msgid "True to use the zero_point read optimisation"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:755
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:742
 msgid ""
 "Initialise the netfs library context struct.  This is expected to follow on "
 "directly from the VFS inode struct."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:781
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:768
 msgid "Note that a file got resized"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:787
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:774
 msgid "``struct netfs_inode *ictx``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:782
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:769
 msgid "The netfs inode being resized"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:784
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:771
 msgid "``uoff_t new_i_size``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:783
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:770
 msgid "The new file size"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:785
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:772
 msgid "``bool changed_on_server``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:784
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:771
 msgid "The change was applied to the server"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:785
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:772
 msgid ""
 "Inform the netfs lib that a file got resized so that it can adjust its state."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:825
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:812
 msgid "Get the cache cookie from the inode"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:826
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:813
 msgid "The netfs inode to query"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:827
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:814
 msgid ""
 "Get the caching cookie (if enabled) from the network filesystem's inode."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:840
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:827
 msgid "Wait for outstanding I/O to complete"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:841
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:828
 msgid "The netfs inode to wait on"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1079: ../include/linux/netfs.h:842
+#: ../../../filesystems/netfs_library:1100: ../include/linux/netfs.h:829
 msgid ""
 "Wait for outstanding I/O requests of any type to complete.  This is intended "
 "to be called from inode eviction routines.  This makes sure that any "
@@ -1791,19 +1819,19 @@ msgid ""
 "cleaned up."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:438
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:447
 msgid "Helper to manage a read request"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:444
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:453
 msgid "``struct readahead_control *ractl``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:439
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:448
 msgid "The description of the readahead request"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:440
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:449
 msgid ""
 "Fulfil a readahead request by drawing data from the cache if possible, or "
 "the netfs if not.  Space beyond the EOF is zero-filled.  Multiple I/O "
@@ -1812,105 +1840,105 @@ msgid ""
 "alighment for RPC efficiency or to make storage in the cache feasible."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:446
-#: ../fs/netfs/buffered_read.c:635 ../fs/netfs/buffered_read.c:761
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:455
+#: ../fs/netfs/buffered_read.c:642 ../fs/netfs/buffered_read.c:768
 msgid ""
 "The calling netfs must initialise a netfs context contiguous to the vfs "
 "inode before calling this."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:449
-#: ../fs/netfs/buffered_read.c:638 ../fs/netfs/buffered_read.c:764
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:458
+#: ../fs/netfs/buffered_read.c:645 ../fs/netfs/buffered_read.c:771
 msgid "This is usable whether or not caching is enabled."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:628
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:635
 msgid "Helper to manage a read_folio request"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:634
-#: ../fs/netfs/buffered_read.c:741
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:641
+#: ../fs/netfs/buffered_read.c:748
 msgid "``struct file *file``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:629
-#: ../fs/netfs/buffered_read.c:740
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:636
+#: ../fs/netfs/buffered_read.c:747
 msgid "The file to read from"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:630
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:637
 msgid "The folio to read"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:631
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:638
 msgid ""
 "Fulfil a read_folio request by drawing data from the cache if possible, or "
 "the netfs if not.  Space beyond the EOF is zero-filled. Multiple I/O "
 "requests from different sources will get munged together."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:738
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:745
 msgid "Helper to prepare for writing [DEPRECATED]"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:739
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:746
 msgid "The netfs context"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:742
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:749
 msgid "``struct address_space *mapping``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:741
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:748
 msgid "The mapping to read from"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:743
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:750
 msgid "``uoff_t pos``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:742
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:749
 msgid "File position at which the write will begin"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:744
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:751
 msgid "``unsigned int len``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:743
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:750
 msgid "The length of the write (may extend beyond the end of the folio chosen)"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:745
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:752
 msgid "``struct folio **_folio``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:744
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:751
 msgid "Where to put the resultant folio"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:746
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:753
 msgid "``void **_fsdata``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:745
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:752
 msgid "Place for the netfs to store a cookie"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:746
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:753
 msgid ""
 "Pre-read data for a write-begin request by drawing data from the cache if "
 "possible, or the netfs if not.  Space beyond the EOF is zero-filled. "
 "Multiple I/O requests from different sources will get munged together."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:750
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:757
 msgid ""
 "The calling netfs must provide a table of operations, only one of which, "
 "issue_read, is mandatory."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:753
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:760
 msgid ""
 "The check_write_begin() operation can be provided to check for and flush "
 "conflicting writes once the folio is grabbed and locked.  It is passed a "
@@ -1921,53 +1949,53 @@ msgid ""
 "will cause the folio to be re-got and the process to be retried."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:766
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:773
 msgid ""
 "Note that this should be considered deprecated and netfs_perform_write() "
 "used instead."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:910
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:917
 msgid "Filesystem buffered I/O read routine"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:916
-#: ../fs/netfs/buffered_read.c:956
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:923
+#: ../fs/netfs/buffered_read.c:963
 msgid "``struct kiocb *iocb``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:911
-#: ../fs/netfs/buffered_read.c:951
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:918
+#: ../fs/netfs/buffered_read.c:958
 msgid "kernel I/O control block"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:913
-#: ../fs/netfs/buffered_read.c:953
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:920
+#: ../fs/netfs/buffered_read.c:960
 msgid "``struct iov_iter *iter``"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:912
-#: ../fs/netfs/buffered_read.c:952
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:919
+#: ../fs/netfs/buffered_read.c:959
 msgid "destination for the data read"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:913
-#: ../fs/netfs/buffered_read.c:953
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:920
+#: ../fs/netfs/buffered_read.c:960
 msgid ""
 "This is the ->read_iter() routine for all filesystems that can use the page "
 "cache directly."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:916
-#: ../fs/netfs/buffered_read.c:956
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:923
+#: ../fs/netfs/buffered_read.c:963
 msgid ""
 "The IOCB_NOWAIT flag in iocb->ki_flags indicates that -EAGAIN shall be "
 "returned when no data can be read without waiting for I/O requests to "
 "complete; it doesn't prevent readahead."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:920
-#: ../fs/netfs/buffered_read.c:960
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:927
+#: ../fs/netfs/buffered_read.c:967
 msgid ""
 "The IOCB_NOIO flag in iocb->ki_flags indicates that no new I/O requests "
 "shall be made for the read or for readahead.  When no data can be read, "
@@ -1975,21 +2003,21 @@ msgid ""
 "possibly empty read shall be returned."
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:925
-#: ../fs/netfs/buffered_read.c:965
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:932
+#: ../fs/netfs/buffered_read.c:972
 msgid "**Return**"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:926
-#: ../fs/netfs/buffered_read.c:966
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:933
+#: ../fs/netfs/buffered_read.c:973
 msgid "number of bytes copied, even for partial reads"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:927
-#: ../fs/netfs/buffered_read.c:967
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:934
+#: ../fs/netfs/buffered_read.c:974
 msgid "negative error code (or 0 if IOCB_NOIO) if nothing was read"
 msgstr ""
 
-#: ../../../filesystems/netfs_library:1080: ../fs/netfs/buffered_read.c:950
+#: ../../../filesystems/netfs_library:1101: ../fs/netfs/buffered_read.c:957
 msgid "Generic filesystem read routine"
 msgstr ""
