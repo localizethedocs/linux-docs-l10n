@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: The Linux Kernel master\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-05-11 11:03+0000\n"
+"POT-Creation-Date: 2026-12-21 18:00+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -99,8 +99,8 @@ msgid ""
 "Then concatenate the output files out1 and out2 and get the right result. "
 "Yes, it is a thoroughly useless module, but the point is to show how the "
 "mechanism works without getting lost in other details.  (Those wanting to "
-"see the full source for this module can find it at https://lwn.net/"
-"Articles/22359/)."
+"see the full source for this module can find it at https://lwn.net/Articles/"
+"22359/)."
 msgstr ""
 
 #: ../../../filesystems/seq_file.rst:63
@@ -349,18 +349,18 @@ msgid ""
 "see. Creating a file within the kernel requires, of course, the creation of "
 "a set of file_operations which implement the operations on that file. The "
 "seq_file interface provides a set of canned operations which do most of the "
-"work. The virtual file author still must implement the open() method, "
-"however, to hook everything up. The open function is often a single line, as "
-"in the example module::"
+"work. A file in /proc is special, procfs hooks the seq_file up itself, see "
+"below. Everywhere else the virtual file author still must implement the "
+"open() method to do that. The open function is often a single line::"
 msgstr ""
 
-#: ../../../filesystems/seq_file.rst:289
+#: ../../../filesystems/seq_file.rst:290
 msgid ""
 "Here, the call to seq_open() takes the seq_operations structure we created "
 "before, and gets set up to iterate through the virtual file."
 msgstr ""
 
-#: ../../../filesystems/seq_file.rst:292
+#: ../../../filesystems/seq_file.rst:293
 msgid ""
 "On a successful open, seq_open() stores the struct seq_file pointer in file-"
 ">private_data. If you have an application where the same iterator can be "
@@ -369,7 +369,7 @@ msgid ""
 "the iterator functions."
 msgstr ""
 
-#: ../../../filesystems/seq_file.rst:298
+#: ../../../filesystems/seq_file.rst:299
 msgid ""
 "There is also a wrapper function to seq_open() called seq_open_private(). It "
 "kmallocs a zero filled block of memory and stores a pointer to it in the "
@@ -377,64 +377,83 @@ msgid ""
 "size is specified in a third parameter to the function, e.g.::"
 msgstr ""
 
-#: ../../../filesystems/seq_file.rst:309
+#: ../../../filesystems/seq_file.rst:310
 msgid ""
 "There is also a variant function, __seq_open_private(), which is "
 "functionally identical except that, if successful, it returns the pointer to "
 "the allocated memory block, allowing further initialisation e.g.::"
 msgstr ""
 
-#: ../../../filesystems/seq_file.rst:328
+#: ../../../filesystems/seq_file.rst:329
 msgid ""
 "A corresponding close function, seq_release_private() is available which "
 "frees the memory allocated in the corresponding open."
 msgstr ""
 
-#: ../../../filesystems/seq_file.rst:331
+#: ../../../filesystems/seq_file.rst:332
 msgid ""
 "The other operations of interest - read(), llseek(), and release() - are all "
 "implemented by the seq_file code itself. So a virtual file's file_operations "
 "structure will look like::"
 msgstr ""
 
-#: ../../../filesystems/seq_file.rst:343
+#: ../../../filesystems/seq_file.rst:344
 msgid ""
 "There is also a seq_release_private() which passes the contents of the "
 "seq_file private field to kfree() before releasing the structure."
 msgstr ""
 
-#: ../../../filesystems/seq_file.rst:346
+#: ../../../filesystems/seq_file.rst:347
 msgid ""
-"The final step is the creation of the /proc file itself. In the example "
-"code, that is done in the initialization code in the usual way::"
+"The final step is the creation of the file itself. A file in /proc is "
+"special here: procfs opens and releases the seq_file itself, so there is no "
+"open method and no file_operations for it. The entry declares its "
+"seq_operations in struct proc_ops instead, and the size of a private block "
+"in proc_state_size if it wants procfs to allocate one like "
+"seq_open_private() would::"
 msgstr ""
 
-#: ../../../filesystems/seq_file.rst:359
+#: ../../../filesystems/seq_file.rst:366
+msgid ""
+"A ->proc_open() method of such an entry finds the seq_file in file-"
+">private_data and may set up more state; ->proc_release() releases only "
+"that. It runs when the entry is removed, which can be while a reader is "
+"still copying out of the seq_file, so it must leave the seq_file alone. "
+"procfs only calls into the entry with the entry pinned, between start() and "
+"stop() like in its other methods, so nothing that runs there may wait for "
+"something a reader can hold while it copies to userspace, like the "
+"seq_file's lock. An entry that wants to start out with a larger buffer, like "
+"single_open_size() gives, calls seq_preallocate() from ->proc_open(). The "
+"file_operations above are what a file elsewhere, in debugfs for example, "
+"uses."
+msgstr ""
+
+#: ../../../filesystems/seq_file.rst:379
 msgid "And that is pretty much it."
 msgstr ""
 
-#: ../../../filesystems/seq_file.rst:363
+#: ../../../filesystems/seq_file.rst:383
 msgid "seq_list"
 msgstr ""
 
-#: ../../../filesystems/seq_file.rst:365
+#: ../../../filesystems/seq_file.rst:385
 msgid ""
 "If your file will be iterating through a linked list, you may find these "
 "routines useful::"
 msgstr ""
 
-#: ../../../filesystems/seq_file.rst:375
+#: ../../../filesystems/seq_file.rst:395
 msgid ""
 "These helpers will interpret pos as a position within the list and iterate "
 "accordingly.  Your start() and next() functions need only invoke the "
 "``seq_list_*`` helpers with a pointer to the appropriate list_head structure."
 msgstr ""
 
-#: ../../../filesystems/seq_file.rst:381
+#: ../../../filesystems/seq_file.rst:401
 msgid "The extra-simple version"
 msgstr ""
 
-#: ../../../filesystems/seq_file.rst:383
+#: ../../../filesystems/seq_file.rst:403
 msgid ""
 "For extremely simple virtual files, there is an even easier interface.  A "
 "module can define only the show() function, which should create all the "
@@ -442,11 +461,18 @@ msgid ""
 "calls::"
 msgstr ""
 
-#: ../../../filesystems/seq_file.rst:392
+#: ../../../filesystems/seq_file.rst:412
 msgid ""
 "When output time comes, the show() function will be called once. The data "
 "value given to single_open() can be found in the private field of the "
 "seq_file structure. When using single_open(), the programmer should use "
 "single_release() instead of seq_release() in the file_operations structure "
 "to avoid a memory leak."
+msgstr ""
+
+#: ../../../filesystems/seq_file.rst:418
+msgid ""
+"A file in /proc puts the show() function into the proc_show field of its "
+"struct proc_ops instead and procfs does the rest, with the entry's data in "
+"the private field of the seq_file structure."
 msgstr ""
