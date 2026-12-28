@@ -8,7 +8,7 @@ msgid ""
 msgstr ""
 "Project-Id-Version: The Linux Kernel master\n"
 "Report-Msgid-Bugs-To: \n"
-"POT-Creation-Date: 2026-02-16 08:44+0000\n"
+"POT-Creation-Date: 2026-12-28 18:50+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -194,25 +194,112 @@ msgstr ""
 
 #: ../../../mm/page_tables.rst:146
 msgid ""
-"If the architecture does not use all the page table levels, they can be "
-"*folded* which means skipped, and all operations performed on page tables "
-"will be compile-time augmented to just skip a level when accessing the next "
-"lower level."
+"Not all architectures support 5-level page tables; while for some of them "
+"the exact number of supported page table levels is known at compile time, "
+"others can determine the number of page table levels at runtime based on "
+"hardware support and address space sizes."
 msgstr ""
 
 #: ../../../mm/page_tables.rst:151
 msgid ""
-"Page table handling code that wishes to be architecture-neutral, such as the "
-"virtual memory manager, will need to be written so that it traverses all of "
-"the currently five levels. This style should also be preferred for "
-"architecture-specific code, so as to be robust to future changes."
+"Generic page table walking code always assumes that 5 levels of page table "
+"exist. To make page table walking code not have to worry about that, "
+"`compile-time folding` and `runtime folding` of page tables are used. "
+"Compile-time folding is mostly handled in common code, whereas runtime "
+"folding is exclusively handled in architecture code."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:158
+#: ../../../mm/page_tables.rst:157
+msgid ""
+"This description focuses on generic compile-time folded page tables; for "
+"architecture-specific variants, some details can vary, however, without "
+"affecting common page table walkers."
+msgstr ""
+
+#: ../../../mm/page_tables.rst:161
+msgid ""
+"When walking folded page tables, all upper page table levels up to the "
+"supported level are skipped in page table walkers: this is achieved by (a) "
+"treating entries in upper page table levels as present and pointing at a "
+"page table; and (b) having page table walkers cast the entry pointer to the "
+"next-level entry instead of dereferencing that table. From the perspective "
+"of a page table walker, the entry points at itself."
+msgstr ""
+
+#: ../../../mm/page_tables.rst:168
+msgid ""
+"Assuming compile-time folded 4-level page tables, to achieve (a), "
+"pgd_present() and pgd_leaf() are hard-coded to indicate a present page table "
+"entry that points at a page table, and to achieve (b) p4d_offset() and "
+"p4d_offset_lockless() simply cast the page table entry pointer to the next "
+"lower level."
+msgstr ""
+
+#: ../../../mm/page_tables.rst:174
+msgid ""
+"In the current design, this is further modeled by having the P4D have a "
+"single page table entry::"
+msgstr ""
+
+#: ../../../mm/page_tables.rst:191
+msgid ""
+"Note that the arrows from PGD to NOP4D represent page-table-walker "
+"transitions, not pointers stored in the pgd entries."
+msgstr ""
+
+#: ../../../mm/page_tables.rst:194
+msgid ""
+"Using p4d as an example, `nop4d`/`p4d folded` translates to the following:"
+msgstr ""
+
+#: ../../../mm/page_tables.rst:196
+msgid ""
+"p4d is considered folded into pgd; both are operating on the same page table."
+msgstr ""
+
+#: ../../../mm/page_tables.rst:199
+msgid ""
+"Most pgd_* helpers are hard-coded dummy functions that ignore the passed "
+"pgd_t values entirely. Exceptions are pgd_val() and low-level helpers "
+"set_pgd() + pgd_page_vaddr(), which effectively translate to set_p4d()/ "
+"p4d_pgtable() to keep existing arch code working."
+msgstr ""
+
+#: ../../../mm/page_tables.rst:204
+msgid ""
+"Architectures must provide p4d_* helpers (unless further common compile-time "
+"folding applies)."
+msgstr ""
+
+#: ../../../mm/page_tables.rst:207
+msgid ""
+"PTRS_PER_P4D is hard-coded to 1. Architectures must define PTRS_PER_PGD."
+msgstr ""
+
+#: ../../../mm/page_tables.rst:209
+msgid ""
+"To avoid reading a value that will never be used but cannot be entirely "
+"optimized out, compile-time folded page table code also makes pXdp_get() "
+"return a constant dummy value."
+msgstr ""
+
+#: ../../../mm/page_tables.rst:213
+msgid ""
+"In common code, this only affects pXd_val() when used for printing page "
+"table entries for debugging purposes. As we don't want architecture code "
+"that uses set_pXd(), pgd_page_vaddr() or pXd_pgtable() to accidentally "
+"operate on dummy values, the compiler will error out if it detects that the "
+"helpers are used with dummy values. For a folded level, pXd_page() must not "
+"be used and unconditionally triggers a compiler error. Architecture code "
+"must instead call the helpers on the proper first page table level: e.g., "
+"set_p4d() instead of set_pgd()."
+msgstr ""
+
+#: ../../../mm/page_tables.rst:224
 msgid "MMU, TLB, and Page Faults"
 msgstr ""
 
-#: ../../../mm/page_tables.rst:160
+#: ../../../mm/page_tables.rst:226
 msgid ""
 "The `Memory Management Unit (MMU)` is a hardware component that handles "
 "virtual to physical address translations. It may use relatively small caches "
@@ -220,7 +307,7 @@ msgid ""
 "Caches` to speed up these translations."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:165
+#: ../../../mm/page_tables.rst:231
 msgid ""
 "When CPU accesses a memory location, it provides a virtual address to the "
 "MMU, which checks if there is the existing translation in the TLB or in the "
@@ -229,20 +316,20 @@ msgid ""
 "the map."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:170
+#: ../../../mm/page_tables.rst:236
 msgid ""
 "The dirty bit for a page is set (i.e., turned on) when the page is written "
 "to. Each page of memory has associated permission and dirty bits. The latter "
 "indicate that the page has been modified since it was loaded into memory."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:174
+#: ../../../mm/page_tables.rst:240
 msgid ""
 "If nothing prevents it, eventually the physical memory can be accessed and "
 "the requested operation on the physical frame is performed."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:177
+#: ../../../mm/page_tables.rst:243
 msgid ""
 "There are several reasons why the MMU can't find certain translations. It "
 "could happen because the CPU is trying to access memory that the current "
@@ -250,14 +337,14 @@ msgid ""
 "memory."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:181
+#: ../../../mm/page_tables.rst:247
 msgid ""
 "When these conditions happen, the MMU triggers page faults, which are types "
 "of exceptions that signal the CPU to pause the current execution and run a "
 "special function to handle the mentioned exceptions."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:185
+#: ../../../mm/page_tables.rst:251
 msgid ""
 "There are common and expected causes of page faults. These are triggered by "
 "process management optimization techniques called \"Lazy Allocation\" and "
@@ -266,7 +353,7 @@ msgid ""
 "physical locations."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:191
+#: ../../../mm/page_tables.rst:257
 msgid ""
 "These techniques improve memory efficiency, reduce latency, and minimize "
 "space occupation. This document won't go deeper into the details of \"Lazy "
@@ -274,14 +361,14 @@ msgid ""
 "as they belong to Process Address Management."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:196
+#: ../../../mm/page_tables.rst:262
 msgid ""
 "Swapping differentiates itself from the other mentioned techniques because "
 "it's undesirable since it's performed as a means to reduce memory under "
 "heavy pressure."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:200
+#: ../../../mm/page_tables.rst:266
 msgid ""
 "Swapping can't work for memory mapped by kernel logical addresses. These are "
 "a subset of the kernel virtual space that directly maps a contiguous range "
@@ -291,7 +378,7 @@ msgid ""
 "lookups at the expenses of frames not being evictable and pageable out."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:207
+#: ../../../mm/page_tables.rst:273
 msgid ""
 "If the kernel fails to make room for the data that must be present in the "
 "physical frames, the kernel invokes the out-of-memory (OOM) killer to make "
@@ -299,7 +386,7 @@ msgid ""
 "safe threshold."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:212
+#: ../../../mm/page_tables.rst:278
 msgid ""
 "Additionally, page faults may be also caused by code bugs or by maliciously "
 "crafted addresses that the CPU is instructed to access. A thread of a "
@@ -308,7 +395,7 @@ msgid ""
 "wants to write to a read-only location."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:218
+#: ../../../mm/page_tables.rst:284
 msgid ""
 "If the above-mentioned conditions happen in user-space, the kernel sends a "
 "`Segmentation Fault` (SIGSEGV) signal to the current thread. That signal "
@@ -316,7 +403,7 @@ msgid ""
 "to."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:222
+#: ../../../mm/page_tables.rst:288
 msgid ""
 "This document is going to simplify and show an high altitude view of how the "
 "Linux kernel handles these page faults, creates tables and tables' entries, "
@@ -324,14 +411,14 @@ msgid ""
 "persistent storage or from other devices, and updates the MMU and its caches."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:227
+#: ../../../mm/page_tables.rst:293
 msgid ""
 "The first steps are architecture dependent. Most architectures jump to "
 "`do_page_fault()`, whereas the x86 interrupt handler is defined by the "
 "`DEFINE_IDTENTRY_RAW_ERRORCODE()` macro which calls `handle_page_fault()`."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:231
+#: ../../../mm/page_tables.rst:297
 msgid ""
 "Whatever the routes, all architectures end up to the invocation of "
 "`handle_mm_fault()` which, in turn, (likely) ends up calling "
@@ -339,7 +426,7 @@ msgid ""
 "tables."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:236
+#: ../../../mm/page_tables.rst:302
 msgid ""
 "The unfortunate case of not being able to call `__handle_mm_fault()` means "
 "that the virtual address is pointing to areas of physical memory which are "
@@ -348,14 +435,14 @@ msgid ""
 "to the process and leads to the consequences already explained."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:242
+#: ../../../mm/page_tables.rst:308
 msgid ""
 "`__handle_mm_fault()` carries out its work by calling several functions to "
 "find the entry's offsets of the upper layers of the page tables and allocate "
 "the tables that it may need."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:246
+#: ../../../mm/page_tables.rst:312
 msgid ""
 "The functions that look for the offset have names like `*_offset()`, where "
 "the \"*\" is for pgd, p4d, pud, pmd, pte; instead the functions to allocate "
@@ -364,12 +451,12 @@ msgid ""
 "tables in the hierarchy."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:252
+#: ../../../mm/page_tables.rst:318
 msgid ""
 "The page table walk may end at one of the middle or upper layers (PMD, PUD)."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:254
+#: ../../../mm/page_tables.rst:320
 msgid ""
 "Linux supports larger page sizes than the usual 4KB (i.e., the so called "
 "`huge pages`). When using these kinds of larger pages, higher level pages "
@@ -378,7 +465,7 @@ msgid ""
 "2MB to 1GB. They are respectively mapped by the PMD and PUD page entries."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:260
+#: ../../../mm/page_tables.rst:326
 msgid ""
 "The huge pages bring with them several benefits like reduced TLB pressure, "
 "reduced page table overhead, memory allocation efficiency, and performance "
@@ -386,7 +473,7 @@ msgid ""
 "offs, like wasted memory and allocation challenges."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:265
+#: ../../../mm/page_tables.rst:331
 msgid ""
 "At the very end of the walk with allocations, if it didn't return errors, "
 "`__handle_mm_fault()` finally calls `handle_pte_fault()`, which via "
@@ -395,7 +482,7 @@ msgid ""
 "reasons and the kind of fault it's handling."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:271
+#: ../../../mm/page_tables.rst:337
 msgid ""
 "The actual implementation of the workflow is very complex. Its design allows "
 "Linux to handle page faults in a way that is tailored to the specific "
@@ -403,14 +490,14 @@ msgid ""
 "structure."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:276
+#: ../../../mm/page_tables.rst:342
 msgid ""
 "To conclude this high altitude view of how Linux handles page faults, let's "
 "add that the page faults handler can be disabled and enabled respectively "
 "with `pagefault_disable()` and `pagefault_enable()`."
 msgstr ""
 
-#: ../../../mm/page_tables.rst:280
+#: ../../../mm/page_tables.rst:346
 msgid ""
 "Several code paths make use of the latter two functions because they need to "
 "disable traps into the page faults handler, mostly to prevent deadlocks."
