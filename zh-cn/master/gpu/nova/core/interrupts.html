@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+
+<html lang="zh-CN" data-content_root="../../../">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" /><meta name="viewport" content="width=device-width, initial-scale=1" />
+
+    <title>GPU interrupt handling: GIN and the GSP event &#8212; The Linux Kernel unknown version 文档</title>
+    <link rel="stylesheet" type="text/css" href="../../../_static/pygments.css?v=03e43079" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/basic.css?v=b08954a9" />
+    <link rel="stylesheet" type="text/css" href="../../../_static/alabaster.css?v=adfc0c0d" />
+    <script src="../../../_static/documentation_options.js?v=c459948e"></script>
+    <script src="../../../_static/doctools.js?v=9bcbadda"></script>
+    <script src="../../../_static/sphinx_highlight.js?v=dc90522c"></script>
+    <script src="../../../_static/translations.js?v=beaddf03"></script>
+    <link rel="canonical" href="https://projects.localizethedocs.org/linux-docs-l10n/gpu/nova/core/interrupts.html" />
+    <link rel="icon" href="../../../_static/logo.svg"/>
+    <link rel="index" title="索引" href="../../../genindex.html" />
+    <link rel="search" title="搜索" href="../../../search.html" />
+    <link rel="next" title="Backlight support" href="../../backlight.html" />
+    <link rel="prev" title="PRAMIN aperture mechanism" href="pramin.html" />
+
+   
+  <link rel="stylesheet" href="../../../_static/custom.css" type="text/css" />
+  
+
+  
+  
+
+<script type="text/javascript" src="../../../ltd-provenance.js"></script>
+<script type="text/javascript" src="../../../ltd-current.js"></script>
+<script type="text/javascript" src="../../../../../ltd-config.js"></script>
+<script type="text/javascript" src="../../../../../ltd-flyout.js"></script>
+
+  </head><body>
+  <div class="document">
+    
+      <div class="sphinxsidebar" role="navigation" aria-label="Main">
+        <div class="sphinxsidebarwrapper">
+            <p class="logo"><a href="../../../index.html">
+              <img class="logo" src="../../../_static/logo.svg" alt="Logo of The Linux Kernel"/>
+            </a></p>
+<h1 class="logo"><a href="../../../index.html">The Linux Kernel</a></h1>
+
+
+
+<p class="blurb">7.4.0-rc7</p>
+
+
+
+
+
+
+
+<search id="searchbox" style="display: none" role="search">
+  <h3 id="searchlabel">快速搜索</h3>
+    <div class="searchformwrapper">
+    <form class="search" action="../../../search.html" method="get">
+      <input type="text" name="q" aria-labelledby="searchlabel" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false"/>
+      <input type="submit" value="提交" />
+    </form>
+    </div>
+</search>
+<script>document.getElementById('searchbox').style.display = "block"</script>
+
+
+<p>
+<h3 class="kernel-toc-contents">Contents</h3>
+<input type="checkbox" class="kernel-toc-toggle" id = "kernel-toc-toggle" checked>
+<label class="kernel-toc-title" for="kernel-toc-toggle"></label>
+
+<div class="kerneltoc" id="kerneltoc">
+<p class="caption" role="heading"><span class="caption-text">Working with the development community</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../process/development-process.html">Development process</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../process/submitting-patches.html">Submitting patches</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../process/code-of-conduct.html">Code of conduct</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../maintainer/index.html">Maintainer handbook</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../process/index.html">All development-process docs</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Internal API manuals</span></p>
+<ul class="current">
+<li class="toctree-l1"><a class="reference internal" href="../../../core-api/index.html">Core API</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../driver-api/index.html">Driver APIs</a></li>
+<li class="toctree-l1 current"><a class="reference internal" href="../../../subsystem-apis.html">Subsystems</a><ul class="current">
+<li class="toctree-l2"><a class="reference internal" href="../../../subsystem-apis.html#core-subsystems">Core subsystems</a></li>
+<li class="toctree-l2 current"><a class="reference internal" href="../../../subsystem-apis.html#human-interfaces">Human interfaces</a><ul class="current">
+<li class="toctree-l3"><a class="reference internal" href="../../../input/index.html">Input Documentation</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../hid/index.html">Human Interface Devices (HID)</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../sound/index.html">Sound Subsystem Documentation</a></li>
+<li class="toctree-l3 current"><a class="reference internal" href="../../index.html">GPU Driver Developer's Guide</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../fb/index.html">Frame Buffer</a></li>
+<li class="toctree-l3"><a class="reference internal" href="../../../leds/index.html">LEDs</a></li>
+</ul>
+</li>
+<li class="toctree-l2"><a class="reference internal" href="../../../subsystem-apis.html#networking-interfaces">Networking interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../subsystem-apis.html#storage-interfaces">Storage interfaces</a></li>
+<li class="toctree-l2"><a class="reference internal" href="../../../subsystem-apis.html#other-subsystems">Other subsystems</a></li>
+</ul>
+</li>
+<li class="toctree-l1"><a class="reference internal" href="../../../locking/index.html">Locking</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Development tools and processes</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../process/license-rules.html">Licensing rules</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../doc-guide/index.html">Writing documentation</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../dev-tools/index.html">Development tools</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../dev-tools/testing-overview.html">Testing guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../kernel-hacking/index.html">Hacking guide</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../trace/index.html">Tracing</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../fault-injection/index.html">Fault injection</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../livepatch/index.html">Livepatching</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../rust/index.html">Rust</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">User-oriented documentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../admin-guide/index.html">Administration</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../kbuild/index.html">Build system</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../admin-guide/reporting-issues.html">Reporting issues</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../tools/index.html">Userspace tools</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../userspace-api/index.html">Userspace API</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Firmware-related documentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../firmware-guide/index.html">Firmware</a></li>
+<li class="toctree-l1"><a class="reference internal" href="../../../devicetree/index.html">Firmware and Devicetree</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Architecture-specific documentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../arch/index.html">CPU architectures</a></li>
+</ul>
+<p class="caption" role="heading"><span class="caption-text">Other documentation</span></p>
+<ul>
+<li class="toctree-l1"><a class="reference internal" href="../../../staging/index.html">Unsorted documentation</a></li>
+</ul>
+
+</div>
+
+<script type="text/javascript"> <!--
+  var sbar = document.getElementsByClassName("sphinxsidebar")[0];
+  let currents = document.getElementsByClassName("current")
+  if (currents.length) {
+    sbar.scrollTop = currents[currents.length - 1].offsetTop;
+  }
+  --> </script>
+  <div role="note" aria-label="source link">
+    <h3>本页</h3>
+    <ul class="this-page-menu">
+      <li><a href="../../../_sources/gpu/nova/core/interrupts.rst.txt"
+            rel="nofollow">显示源代码</a></li>
+    </ul>
+   </div>
+        </div>
+      </div>
+      <div class="documentwrapper">
+        <div class="bodywrapper">
+          
+
+          <div class="body" role="main">
+            
+  <section id="gpu-interrupt-handling-gin-and-the-gsp-event">
+<h1>GPU interrupt handling: GIN and the GSP event<a class="headerlink" href="#gpu-interrupt-handling-gin-and-the-gsp-event" title="Link to this heading">¶</a></h1>
+<p>This document describes how nova-core receives interrupts from the GPU on Turing
+and later chipsets. It covers the GPU Interrupt and Notification unit (GIN),
+which is the GPU's interrupt controller, and the GSP event, the interrupt that
+nova-core services in normal operation.</p>
+<p>Throughout, <em>CPU</em> means the CPU and the nova-core driver running on it. The GPU
+also has on-chip processors that run their own firmware and receive their own
+interrupts. The GSP (GPU System Processor) is one of them.</p>
+<p>Register names are the names from the GPU hardware reference headers. The
+pre-Hopper headers call the controller <code class="docutils literal notranslate"><span class="pre">NV_CTRL</span></code> and the Hopper-plus headers
+call it <code class="docutils literal notranslate"><span class="pre">NV_GIN</span></code>. This document calls it GIN throughout, because the tree that
+nova-core services is the same on every supported chipset. OpenRM, NVIDIA's
+open-source GPU kernel driver, is cited wherever nova-core follows it.</p>
+<section id="terminology">
+<h2>Terminology<a class="headerlink" href="#terminology" title="Link to this heading">¶</a></h2>
+<p>The three levels of the controller, innermost first:</p>
+<dl class="simple">
+<dt>leaf</dt><dd><p>One <code class="docutils literal notranslate"><span class="pre">LEAF</span></code> register. Each of its 32 bits is the pending bit of one
+interrupt source. A Turing, Ampere, or Ada tree has 8 leaves. A Hopper or
+Blackwell tree has 16.</p>
+</dd>
+<dt>subtree</dt><dd><p>Two consecutive leaves, summarized by one bit of <code class="docutils literal notranslate"><span class="pre">TOP</span></code>. A subtree is the
+unit of enabling at <code class="docutils literal notranslate"><span class="pre">TOP</span></code>, and under MSI-X it is the unit of delivery:
+every interrupt from one subtree arrives on one MSI-X entry.</p>
+</dd>
+<dt>tree</dt><dd><p>One <code class="docutils literal notranslate"><span class="pre">TOP</span></code> register and the leaves under it. Every PCIe function has its
+own tree, and nova-core services the CPU tree of one function.</p>
+</dd>
+</dl>
+<p>The hardware headers, OpenRM, and the Linux PCI API all use the word &quot;vector&quot;,
+each for a different number. This document gives each one its own name, and a
+bare &quot;vector&quot; always means a GIN vector.</p>
+<dl class="simple">
+<dt>GIN vector</dt><dd><p>The GPU-internal interrupt source number. It addresses one bit of one leaf.
+A 16-leaf tree holds vectors 0 through 511, and an 8-leaf tree holds 0
+through 255. The CPU doorbell is vector 129 and the GSP event is vector
+155.</p>
+</dd>
+<dt>MSI-X entry</dt><dd><p>An index into the device's MSI-X table. One entry serves one subtree.</p>
+</dd>
+<dt>PCI vector</dt><dd><p>One of the interrupts that <code class="docutils literal notranslate"><span class="pre">pci_alloc_irq_vectors()</span></code> allocates: an MSI-X
+entry, or the single MSI message.</p>
+</dd>
+<dt>Linux IRQ number</dt><dd><p>What <code class="docutils literal notranslate"><span class="pre">request_irq()</span></code> takes, obtained from <code class="docutils literal notranslate"><span class="pre">pci_irq_vector()</span></code> for a PCI
+vector. Linux's <code class="docutils literal notranslate"><span class="pre">struct</span> <span class="pre">msix_entry</span></code> calls this number <code class="docutils literal notranslate"><span class="pre">.vector</span></code> as
+well.</p>
+</dd>
+</dl>
+<p>The remaining terms, each named for the register or the specification that
+defines it:</p>
+<dl class="simple">
+<dt>enable, disable a vector</dt><dd><p>Writes to <code class="docutils literal notranslate"><span class="pre">LEAF_EN_SET</span></code> and <code class="docutils literal notranslate"><span class="pre">LEAF_EN_CLEAR</span></code>.</p>
+</dd>
+<dt>enable, disable a subtree</dt><dd><p>Writes to <code class="docutils literal notranslate"><span class="pre">TOP_EN_SET</span></code> and <code class="docutils literal notranslate"><span class="pre">TOP_EN_CLEAR</span></code>.</p>
+</dd>
+<dt>serviced subtree</dt><dd><p>A subtree that nova-core enables and has a handler for.</p>
+</dd>
+<dt>rearm</dt><dd><p>Restoring PCI interrupt delivery after servicing an interrupt. See
+&quot;Rearming PCI interrupt delivery&quot;.</p>
+</dd>
+<dt>mask</dt><dd><p>Reserved for the two places where hardware and the PCI specification use
+the word: the MSI-X per-entry Vector Control mask bit, which Linux
+controls, and the falcon interrupt masks. It never names a GIN enable.</p>
+</dd>
+<dt>latched, pending</dt><dd><p>Two names for one state, a set <code class="docutils literal notranslate"><span class="pre">LEAF</span></code> bit. The vector's source sets the
+bit whether or not the vector is enabled.</p>
+</dd>
+<dt>clear a vector</dt><dd><p>Write a 1 to the vector's bit in <code class="docutils literal notranslate"><span class="pre">LEAF</span></code>. OpenRM calls the same operation
+<code class="docutils literal notranslate"><span class="pre">intrClearLeafVector_HAL</span></code>.</p>
+</dd>
+<dt>pending bits</dt><dd><p>The plain 32-bit value read from a <code class="docutils literal notranslate"><span class="pre">LEAF</span></code> register.</p>
+</dd>
+<dt>notification</dt><dd><p>An interrupt whose only content is that something happened, such as a
+posted message. Servicing a notification means reading what it announces.
+The unit that raised it needs no attention. The GSP event is one.</p>
+</dd>
+<dt>unit</dt><dd><p>Any block that raises an interrupt. &quot;Engine&quot; is reserved for the blocks
+that do user work: GR, CE, NVDEC, and the like.</p>
+</dd>
+<dt>falcon</dt><dd><p>One of the GPU's microcontrollers (see
+<a class="reference internal" href="falcon.html"><span class="doc">Falcon (FAst Logic Controller)</span></a>). The GSP runs on the RISC-V core
+inside its falcon. A falcon latches each of its interrupt causes and routes
+it either to the host, meaning the CPU, or to its own core.</p>
+</dd>
+</dl>
+</section>
+<section id="the-gin-controller">
+<h2>The GIN controller<a class="headerlink" href="#the-gin-controller" title="Link to this heading">¶</a></h2>
+<p>A GPU has many interrupt sources: the GSP, the copy engines, the graphics
+engine, video decode and encode, the MMU fault path, timers, and others. GIN
+records which of them are pending and raises the PCI interrupt to the CPU.</p>
+<section id="trees">
+<h3>Trees<a class="headerlink" href="#trees" title="Link to this heading">¶</a></h3>
+<p>GIN keeps one tree for each destination it can deliver an interrupt to. The CPU
+has one tree per PCIe function, so the physical function and each virtual
+function have their own. The GSP has a tree, and so do the other on-chip
+processors that receive interrupts. Every tree has the same two-level layout,
+and a function reaches its own tree through the per-function register aperture.</p>
+<p>nova-core services the CPU tree of one function. A virtual function's tree
+belongs to that function's driver, and a processor's tree belongs to the
+firmware running on that processor.</p>
+</section>
+<section id="the-two-level-tree">
+<h3>The two-level tree<a class="headerlink" href="#the-two-level-tree" title="Link to this heading">¶</a></h3>
+<p>A tree is a set of <code class="docutils literal notranslate"><span class="pre">LEAF</span></code> registers and one <code class="docutils literal notranslate"><span class="pre">TOP</span></code> register.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">LEAF(i)</span></code> is a 32-bit register that holds the pending bits of vectors
+<code class="docutils literal notranslate"><span class="pre">32i</span></code> through <code class="docutils literal notranslate"><span class="pre">32i</span> <span class="pre">+</span> <span class="pre">31</span></code>. A set bit is a pending vector.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">TOP</span></code> is a 32-bit read-only register. Bit <code class="docutils literal notranslate"><span class="pre">N</span></code> summarizes subtree <code class="docutils literal notranslate"><span class="pre">N</span></code>,
+which is <code class="docutils literal notranslate"><span class="pre">LEAF(2N)</span></code> and <code class="docutils literal notranslate"><span class="pre">LEAF(2N</span> <span class="pre">+</span> <span class="pre">1)</span></code>. The bit is set when an enabled
+vector is pending in either leaf.</p></li>
+</ul>
+<p>A tree with L leaves has L / 2 subtrees and uses TOP bits 0 through L / 2 - 1.
+The other TOP bits read 0. The leaves and subtrees that a chipset has are its
+implemented leaves and subtrees, and &quot;Per-architecture differences&quot; gives the
+counts. For an 8-leaf tree:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>TOP bit 0  -&gt;  subtree 0  -&gt;  LEAF(0), LEAF(1)   vectors   0..63
+TOP bit 1  -&gt;  subtree 1  -&gt;  LEAF(2), LEAF(3)   vectors  64..127
+TOP bit 2  -&gt;  subtree 2  -&gt;  LEAF(4), LEAF(5)   vectors 128..191
+TOP bit 3  -&gt;  subtree 3  -&gt;  LEAF(6), LEAF(7)   vectors 192..255
+
+LEAF(4), one bit per vector, holds vectors 128..159:
+
+  bit 1  = vector 129  (CPU doorbell)
+  bit 27 = vector 155  (GSP event)
+</pre></div>
+</div>
+<p>A vector's number fixes its place in the tree:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>leaf    = vector / 32
+bit     = vector % 32
+subtree = leaf / 2
+</pre></div>
+</div>
+</section>
+<section id="registers">
+<h3>Registers<a class="headerlink" href="#registers" title="Link to this heading">¶</a></h3>
+<p>nova-core defines the tree's registers in the <code class="docutils literal notranslate"><span class="pre">irq</span></code> module's <code class="docutils literal notranslate"><span class="pre">regs.rs</span></code>. The
+leaf registers are arrays indexed by leaf number.</p>
+<ul class="simple">
+<li><p><code class="docutils literal notranslate"><span class="pre">LEAF(i)</span></code> reads as the pending bits of leaf <code class="docutils literal notranslate"><span class="pre">i</span></code>. Writing a 1 to a bit
+clears that vector, and a 0 leaves the bit as it was.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">LEAF_EN_SET(i)</span></code> and <code class="docutils literal notranslate"><span class="pre">LEAF_EN_CLEAR(i)</span></code> enable and disable the vectors
+of leaf <code class="docutils literal notranslate"><span class="pre">i</span></code>, one bit per vector.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">TOP_EN_SET</span></code> and <code class="docutils literal notranslate"><span class="pre">TOP_EN_CLEAR</span></code> enable and disable subtrees, one bit per
+subtree.</p></li>
+<li><p><code class="docutils literal notranslate"><span class="pre">LEAF_TRIGGER</span></code> takes a vector number and latches that vector, exactly as
+the vector's own source would. It is write-only. The self-test uses it.</p></li>
+</ul>
+<p>nova-core does not read <code class="docutils literal notranslate"><span class="pre">TOP</span></code>. &quot;Servicing the tree&quot; says why.</p>
+<p>Every set and clear register acts per bit: a 1 performs the action for that
+bit, and a 0 leaves the bit alone. No register needs a read-modify-write.</p>
+<p>GIN delivers a vector to the CPU only when its leaf enable bit and its
+subtree's TOP enable bit are both set. The enables do not affect the latch. The
+source of a disabled vector still sets its <code class="docutils literal notranslate"><span class="pre">LEAF</span></code> bit. <code class="docutils literal notranslate"><span class="pre">TOP</span></code> does not show
+that bit, so reading the leaf is the only way to see it.</p>
+</section>
+<section id="how-a-unit-interrupt-reaches-the-cpu">
+<h3>How a unit interrupt reaches the CPU<a class="headerlink" href="#how-a-unit-interrupt-reaches-the-cpu" title="Link to this heading">¶</a></h3>
+<p>A unit does not write a <code class="docutils literal notranslate"><span class="pre">LEAF</span></code> register. Each unit has an interrupt control
+register that GSP firmware programs. The control register holds the unit's
+vector, the GFID that identifies the PCIe function whose tree receives the
+interrupt, and one enable bit per destination: the CPU, the GSP, and the other
+on-chip processors. When the unit has an event:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>1. The unit sends GIN an interrupt message carrying the vector, the GFID,
+   and the destination enables from its control register.
+2. In the tree of each destination that the message selects, GIN sets bit
+   (vector % 32) of LEAF(vector / 32).
+3. If the vector and its subtree are enabled in the CPU tree, GIN raises
+   the PCI interrupt.
+</pre></div>
+</div>
+<p>Because firmware assigns the vectors, nova-core does not hardcode which vector
+belongs to which unit, with two exceptions. The hardware headers of every
+supported chipset define the GSP event as vector 155, and GSP firmware's own
+interrupt table uses that definition. The CPU doorbell is vector 129. Pre-Hopper
+hardware fixes that number, and GSP firmware keeps it on Hopper and later.
+nova-core names both by number. A driver can fetch the full unit-to-vector
+table from the GSP by RPC, and nouveau does. nova-core does not, because a
+fixed vector needs no lookup.</p>
+</section>
+<section id="edge-triggered-delivery">
+<h3>Edge-triggered delivery<a class="headerlink" href="#edge-triggered-delivery" title="Link to this heading">¶</a></h3>
+<p>A <code class="docutils literal notranslate"><span class="pre">LEAF</span></code> bit is a latch. Its source sets it on a rising edge, and it stays set
+until the CPU clears it. A source that stays high does not set the bit again.</p>
+<p>GIN raises the PCI interrupt for a subtree when the subtree's enabled pending
+state goes from low to high:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>Per vector, in leaf i at bit b:
+    LEAF(i)[b] AND LEAF_EN(i)[b]
+
+Per subtree N, across leaves 2N and 2N + 1:
+    OR of every enabled pending bit  -&gt;  TOP[N]
+
+Delivery for subtree N:
+    TOP[N] AND TOP_EN[N]  -&gt;  rising edge  -&gt;  PCI interrupt
+</pre></div>
+</div>
+<p><code class="docutils literal notranslate"><span class="pre">TOP_EN</span></code> applies after the summary, so disabling a subtree stops delivery
+without changing what <code class="docutils literal notranslate"><span class="pre">TOP</span></code> reports.</p>
+<p>Three consequences:</p>
+<ul class="simple">
+<li><p>Code that must find every pending vector reads the leaves. A vector that
+latched while disabled is not in <code class="docutils literal notranslate"><span class="pre">TOP</span></code>.</p></li>
+<li><p>Writing <code class="docutils literal notranslate"><span class="pre">TOP_EN_SET</span></code> for a subtree with an enabled pending bit produces a
+new edge. GIN delivers an interrupt for a pending bit left uncleared as soon
+as its subtree is enabled again.</p></li>
+<li><p>A source that holds its signal high produces no new edge after the CPU
+clears the leaf bit. Such a source has to re-emit its interrupt. The falcons
+do that through <code class="docutils literal notranslate"><span class="pre">INTR_RETRIGGER</span></code> (see &quot;Retriggering a falcon&quot;).</p></li>
+</ul>
+</section>
+</section>
+<section id="delivery-over-pci">
+<h2>Delivery over PCI<a class="headerlink" href="#delivery-over-pci" title="Link to this heading">¶</a></h2>
+<p>GIN delivers the tree's interrupts to the CPU as MSI or MSI-X, whichever Linux
+grants. nova-core requests MSI-X first and falls back to MSI, and never uses
+INTx.</p>
+<p>MSI has a single message, and every subtree raises that one message, so one
+Linux IRQ serves the whole tree.</p>
+<p>MSI-X gives each subtree its own table entry, at the index equal to the subtree
+number. Linux masks every entry until a driver requests its Linux IRQ number,
+and a masked entry sends no message: the GPU records the interrupt in the MSI-X
+pending bit array, where it stays until Linux unmasks the entry. An entry that
+the driver never requests is never unmasked. A driver that enables a subtree
+without requesting that subtree's entry loses every interrupt from that
+subtree, with nothing reported: the leaf and TOP registers show the vector
+pending and enabled while no handler runs.</p>
+<section id="the-serviced-subtree-invariant">
+<h3>The serviced-subtree invariant<a class="headerlink" href="#the-serviced-subtree-invariant" title="Link to this heading">¶</a></h3>
+<p>Every subtree enabled at <code class="docutils literal notranslate"><span class="pre">TOP</span></code> has an allocated PCI vector with a registered
+handler.</p>
+<p>MSI satisfies this with its single message. MSI-X needs one allocated entry per
+serviced subtree, and a PCI allocation cannot be sparse, so nova-core requests
+entries 0 through the highest serviced subtree:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>MSI-X, with subtree 2 serviced:
+
+  subtree 0  -&gt;  entry 0   allocated, no handler, stays masked
+  subtree 1  -&gt;  entry 1   allocated, no handler, stays masked
+  subtree 2  -&gt;  entry 2   handler here, and its rearm covers subtree 2
+
+MSI, with any serviced set:
+
+  every serviced subtree  -&gt;  the one allocated PCI vector, whose
+                              handler's rearm covers the whole serviced set
+</pre></div>
+</div>
+<p>An allocated entry whose subtree nova-core does not service costs nothing. The
+entry stays masked, and a disabled subtree raises no interrupt.</p>
+<p>nova-core services one subtree. The GSP event, vector 155, is in leaf 4, which
+is in subtree 2. OpenRM's headers place its UVM_SHARED interrupt category in
+subtree 2 on every chipset that nova-core supports. The self-test doorbell,
+vector 129, is in the same leaf, and the test allocates its own vectors for it.</p>
+</section>
+<section id="rearming-pci-interrupt-delivery">
+<h3>Rearming PCI interrupt delivery<a class="headerlink" href="#rearming-pci-interrupt-delivery" title="Link to this heading">¶</a></h3>
+<p>A message-signaled interrupt is delivered once per edge, and the PCI side
+delivers no further interrupt until the CPU rearms it. The rearm operation
+depends on the GPU family and on the interrupt type that Linux granted:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>Architecture</p></th>
+<th class="head"><p>Type</p></th>
+<th class="head"><p>Rearm operation</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Turing through Ada</p></td>
+<td><p>MSI</p></td>
+<td><p>write the configuration-mirror EOI register</p></td>
+</tr>
+<tr class="row-odd"><td><p>Hopper and later</p></td>
+<td><p>MSI</p></td>
+<td><p>clear then set the serviced TOP enables</p></td>
+</tr>
+<tr class="row-even"><td><p>Any</p></td>
+<td><p>MSI-X</p></td>
+<td><p>clear then set the handler's own TOP enable</p></td>
+</tr>
+</tbody>
+</table>
+<p>The end-of-interrupt register is <code class="docutils literal notranslate"><span class="pre">NV_XVE_CYA_2</span></code> in the BAR0 mirror of PCI
+configuration space, and the value written does not matter. The <code class="docutils literal notranslate"><span class="pre">TOP_EN</span></code>
+cycle produces a new delivery edge. The MSI forms cover every serviced subtree,
+because one message serves all of them. The MSI-X form covers one subtree,
+because each serviced subtree has its own entry and its own handler.</p>
+<p>A handler rearms once per delivered interrupt, on every path, including the
+path where it finds its vector not pending. A handler that skips the rearm
+receives no further interrupts.</p>
+<p>OpenRM makes the same split. It writes the configuration-space EOI for MSI on
+pre-Hopper chipsets, and cycles the TOP enables of the subtrees that it
+services for Hopper-plus MSI and for MSI-X.</p>
+</section>
+</section>
+<section id="servicing-the-tree">
+<h2>Servicing the tree<a class="headerlink" href="#servicing-the-tree" title="Link to this heading">¶</a></h2>
+<p>Servicing a leaf has a required order: read its pending bits, then clear them.
+Clearing a leaf before reading it discards every vector latched in it, and no
+register reports the loss. In nova-core, reading a leaf produces the handle that
+clears it, so that the wrong order does not compile. The handle clears exactly
+the bits that it read, so a vector that latched after the read stays pending.</p>
+<p>A handler clears its bit before it services the vector. Clearing afterwards
+would discard an interrupt that the source raised while the handler ran.</p>
+<p>nova-core services the tree in two ways.</p>
+<p>The notification path services one vector. It reads the vector's leaf, clears
+only the vector's bit, and rearms. The subtree stays enabled, and a vector
+pending beside it in the same leaf keeps its bit set for the code that services
+that vector. The GSP event handler takes this path, and so does the self-test
+handler.</p>
+<p>The startup drain walks the whole tree, because it must clear whatever is
+pending across every subtree rather than one known vector. It disables the
+serviced subtrees at <code class="docutils literal notranslate"><span class="pre">TOP</span></code>, reads and clears every implemented leaf, and
+leaves the subtrees disabled for its caller to enable once the caller is ready
+for deliveries. The drain reads every leaf rather than descending from <code class="docutils literal notranslate"><span class="pre">TOP</span></code>,
+because sources latch vectors during boot while those vectors are disabled, and
+<code class="docutils literal notranslate"><span class="pre">TOP</span></code> does not show them. OpenRM's stall-interrupt path reads every leaf for
+the same reason.</p>
+<p>The two paths as register operations:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>Startup drain, run once during probe:
+    write TOP_EN_CLEAR = serviced        stop new deliveries
+    for each implemented leaf i:
+        pending = read LEAF(i)
+        write LEAF(i) = pending          clear what was read
+    (returns with TOP_EN still clear)
+
+Notification, the subtree stays enabled:
+    pending = read LEAF(leaf)            is the handler's bit set?
+    write LEAF(leaf) = bit               clear that one bit
+    rearm PCI interrupt delivery
+</pre></div>
+</div>
+<p>The drain clears every pending bit, including bits that nova-core never
+services. An uncleared bit holds its subtree in the pending state, and enabling
+that subtree again would deliver an interrupt for a vector that no handler
+services.</p>
+<p>The drain's <code class="docutils literal notranslate"><span class="pre">TOP_EN_CLEAR</span></code> is not a rearm, and pre-Hopper MSI rearms through
+the configuration mirror, which the drain never writes. An interrupt delivered
+before probe had no handler to rearm it, so the tree reset rearms explicitly
+after the drain. A TOP-enable rearm leaves the serviced subtrees enabled, so
+the reset then disables them again.</p>
+<p>nova-core does not serialize access to the tree. The GSP event handler
+touches only its own leaf, and the drain runs during probe, before that handler
+is registered.</p>
+</section>
+<section id="per-architecture-differences">
+<h2>Per-architecture differences<a class="headerlink" href="#per-architecture-differences" title="Link to this heading">¶</a></h2>
+<p>The tree is the same on every supported GPU except for its size, which changes
+at Hopper:</p>
+<table class="docutils align-default">
+<thead>
+<tr class="row-odd"><th class="head"><p>GPUs</p></th>
+<th class="head"><p>Leaves</p></th>
+<th class="head"><p>Subtrees</p></th>
+<th class="head"><p>Implemented subtrees</p></th>
+</tr>
+</thead>
+<tbody>
+<tr class="row-even"><td><p>Turing, Ampere, Ada</p></td>
+<td><p>8</p></td>
+<td><p>4</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0x0f</span></code></p></td>
+</tr>
+<tr class="row-odd"><td><p>Hopper, Blackwell</p></td>
+<td><p>16</p></td>
+<td><p>8</p></td>
+<td><p><code class="docutils literal notranslate"><span class="pre">0xff</span></code></p></td>
+</tr>
+</tbody>
+</table>
+<p>The interrupt HAL provides the leaf count, and the subtree count and the
+implemented-subtree set derive from it. A subtree that the chipset does not
+implement has no TOP bit, so building a tree that services one fails with
+<code class="docutils literal notranslate"><span class="pre">EINVAL</span></code>. Vectors 129 and 155 are in the 8-leaf tree, so every supported
+chipset has them.</p>
+<p>OpenRM's headers assign every interrupt category of a 16-leaf tree to leaves 0
+through 11. The drain reads all 16, because a vector can be latched in any
+implemented leaf.</p>
+<p>The HAL performs the rearm as well (see &quot;Rearming PCI interrupt delivery&quot;). Two
+falcon properties also differ by family, and the falcon HAL carries them:
+Turing falcons have no <code class="docutils literal notranslate"><span class="pre">INTR_RETRIGGER</span></code>, and the RISC-V routing registers
+moved at GA102 (see &quot;Retriggering a falcon&quot;).</p>
+</section>
+<section id="the-gsp-event">
+<h2>The GSP event<a class="headerlink" href="#the-gsp-event" title="Link to this heading">¶</a></h2>
+<p>When the GSP has output for the CPU, it writes messages into the GSP-to-CPU
+queue in shared memory and raises SWGEN0, one of the software-generated
+interrupt causes of the GSP falcon. SWGEN0 is routed to the host, at vector
+155, leaf 4 bit 27, in subtree 2.</p>
+<p>The queue carries notifications (log records, error records, lifecycle events)
+and command replies. A thread waiting for a reply reads the queue itself, so
+the interrupt is only the trigger to drain the queue (see &quot;Draining the
+GSP-to-CPU queue&quot;).</p>
+<p>The falcon latches every cause that it raises, SWGEN0 among them, in its
+<code class="docutils literal notranslate"><span class="pre">IRQSTAT</span></code> register. The handler services the host-routed causes and clears
+their latches, and then it writes <code class="docutils literal notranslate"><span class="pre">INTR_RETRIGGER</span></code> so that the falcon re-emits
+any cause that latched in the meantime. &quot;Retriggering a falcon&quot; has the details.</p>
+<p>Draining the queue takes the command-queue mutex and walks shared memory, so it
+cannot run in hard interrupt context. nova-core registers a threaded handler,
+under the name <code class="docutils literal notranslate"><span class="pre">nova-core</span></code> in <code class="docutils literal notranslate"><span class="pre">/proc/interrupts</span></code>. The top half runs in hard
+interrupt context and reads and writes only registers, and it wakes the IRQ
+thread to drain the queue:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>GSP writes messages into the GSP-to-CPU queue
+GSP raises SWGEN0
+GIN sets bit 27 of LEAF(4), and subtree 2 becomes pending
+PCI interrupt -&gt; Linux IRQ -&gt; top half, in hard interrupt context:
+    read LEAF(4), and if bit 27 is clear, rearm and return
+    clear bit 27 (the subtree stays enabled)
+    read the falcon causes routed to the host, clearing SWGEN0 if set
+    for every other host cause: log it, clear its latch, and read the
+        host causes back
+    if the clear ended all of them: retrigger the falcon
+    otherwise: disable vector 155 at its leaf and skip the retrigger
+    rearm PCI interrupt delivery
+    wake the IRQ thread if SWGEN0 was set
+IRQ thread, which may sleep:
+    take the command-queue mutex and drain the GSP-to-CPU queue
+</pre></div>
+</div>
+<p>A halt and a posted message can be pending together, so the top half services
+every cause that the status reports.</p>
+<p>A drain fails when a message's framing or checksum is bad (see &quot;Draining the
+GSP-to-CPU queue&quot;). The message stays at the queue head, so every later drain
+would fail the same way, and the IRQ thread disables vector 155 and logs the
+failure, which leaves the queue unserviced until the device is reset.</p>
+<p>The handler, the self-test, and the rest of the driver read BAR0 through one
+shared mapping. nova-core unregisters an interrupt handler when the device
+unbinds, so a handler runs only while the mapping exists.</p>
+<section id="retriggering-a-falcon">
+<h3>Retriggering a falcon<a class="headerlink" href="#retriggering-a-falcon" title="Link to this heading">¶</a></h3>
+<p>A falcon signals the tree when its set of host-routed causes goes from empty to
+non-empty. A cause left latched keeps the set non-empty, so no later cause
+signals the tree, and the vector is lost. For a cause that stays latched, the
+handler can clear the tree leaf first or the falcon latch first, and the loss
+is the same.</p>
+<p><code class="docutils literal notranslate"><span class="pre">IRQSTAT</span></code> latches every cause in the falcon, including the causes routed to
+the falcon's own RISC-V core and owned by the firmware running on it. A host
+handler owns only the causes that <code class="docutils literal notranslate"><span class="pre">PRISCV_RISCV_IRQMASK</span></code> and
+<code class="docutils literal notranslate"><span class="pre">PRISCV_RISCV_IRQDEST</span></code> both select, so it intersects <code class="docutils literal notranslate"><span class="pre">IRQSTAT</span></code> with both
+before it reads or clears a cause. OpenRM computes the same intersection in
+<code class="docutils literal notranslate"><span class="pre">kflcnRiscvReadIntrStatus</span></code>. GA100 keeps the Turing offsets of the two routing
+registers and GA102 moves them, so the offsets change at GA102 rather than at
+the Ampere boundary. The handler masks no cause: <code class="docutils literal notranslate"><span class="pre">PRISCV_RISCV_IRQMASK</span></code> is
+read-only to the host, and <code class="docutils literal notranslate"><span class="pre">FALCON_IRQMASK</span></code> has no effect on host routing on
+a RISC-V falcon.</p>
+<p><code class="docutils literal notranslate"><span class="pre">INTR_RETRIGGER</span></code> makes the falcon re-emit its host-routed causes into the
+tree, which supplies the transition that clearing the leaf lost. The handler
+writes <code class="docutils literal notranslate"><span class="pre">INTR_RETRIGGER</span></code> only on a path where it ended every cause that it
+read, because a re-emitted cause that stays set arrives again at once and
+on every pass after that.</p>
+<p><code class="docutils literal notranslate"><span class="pre">IRQSCLR</span></code> ends a latch and does not end the source behind it, so a cause
+driven from outside the falcon stays set after the write. On Blackwell the
+fault-containment and ECC causes are driven that way: they appear in
+<code class="docutils literal notranslate"><span class="pre">IRQSTAT</span></code> but come from <code class="docutils literal notranslate"><span class="pre">PRISCV_RISCV_FAULT_CONTAINMENT_SRCSTAT</span></code> and
+<code class="docutils literal notranslate"><span class="pre">PGSP_ECC_INTR_STATUS</span></code>, and only a device reset ends them. So the handler
+clears the latch of every host cause other than SWGEN0, reads the host causes
+back, and retriggers only when the read-back is empty. When a cause is still
+set, the handler disables vector 155 instead and reports that the device needs
+a reset. Disabling loses no notification: the cause that is still set holds the
+host-routed set non-empty, so the falcon would signal nothing further either
+way. OpenRM makes the same choice, and <code class="docutils literal notranslate"><span class="pre">kgspService_TU102</span></code> skips
+<code class="docutils literal notranslate"><span class="pre">kflcnIntrRetrigger</span></code> once it has recorded a fatal error.</p>
+<p>The handler cannot distinguish a fault cause that arrives after the clear from
+one that the clear failed to end, so it disables the vector in that case too.
+Both mean that the GSP has faulted.</p>
+<p>Turing falcons have no <code class="docutils literal notranslate"><span class="pre">INTR_RETRIGGER</span></code>, so a Turing handler cannot re-create
+a transition that it has lost. It must leave no host cause latched: it reads the
+host-routed status once and takes every cause that the status reports, rather
+than stopping at the first one that it recognizes. One window stays open. A
+cause that arrives after the handler has read the status is not in the value
+that the handler clears, so it stays latched after the leaf has been cleared,
+and no later cause from that falcon signals the tree. OpenRM has the same window
+on Turing, where <code class="docutils literal notranslate"><span class="pre">kflcnIntrRetrigger</span></code> does nothing.</p>
+</section>
+<section id="enabling-the-gsp-event">
+<h3>Enabling the GSP event<a class="headerlink" href="#enabling-the-gsp-event" title="Link to this heading">¶</a></h3>
+<p>SWGEN0 is a latch, and the GSP drives no new edge into the tree while it stays
+set. nova-core's GSP boot code consumes the GSP's notifications by polling the
+queue, which leaves the latch set and leaves pending bits in the tree. The
+handoff from polling to interrupts has a required order:</p>
+<div class="highlight-none notranslate"><div class="highlight"><pre><span></span>disable every implemented vector    drop enables left by boot, or by a
+                                    driver that ran before this one
+drain the tree                      clear stale pending bits
+rearm PCI interrupt delivery        required under pre-Hopper MSI, which
+                                    no later step rearms
+disable subtree 2 at TOP            a TOP-enable rearm enabled it again
+clear the SWGEN0 latch              so the next message makes an edge
+register the threaded handler       no delivery can reach it yet
+enable vector 155 at LEAF(4)        the subtree is still disabled
+enable subtree 2 at TOP             deliveries become possible here
+drain the GSP-to-CPU queue          messages posted before the clear
+</pre></div>
+</div>
+<p>The first four steps are the tree reset. nova-core runs them, and clears the
+latch, before it registers the handler. Registering unmasks the PCI interrupt,
+and GIN would then deliver a vector that boot left enabled to a handler that
+services one vector and has no way to service any other. OpenRM clears every
+leaf enable at the same point for the same reason.</p>
+<p>nova-core clears the latch after the drain. If nova-core cleared the latch
+first, a message posted before the drain could set it again, along with bit 27
+of LEAF(4). The drain would then clear the leaf bit while the latch stays set,
+and no later message would signal the tree. Clearing after the drain can
+instead leave the leaf bit pending with the latch already clear. Enabling the
+subtree then delivers one interrupt whose <code class="docutils literal notranslate"><span class="pre">IRQSTAT</span></code> reads zero. The top half
+clears the leaf bit, rearms, and does not wake the IRQ thread, and the queue
+drain that follows reads the message.</p>
+<p>Clearing the latch makes the first interrupt possible. A message that the GSP
+posted before that clear produces no interrupt, so the sequence ends by
+draining the queue.</p>
+<p>The subtree is enabled at <code class="docutils literal notranslate"><span class="pre">TOP</span></code> only once the handler is registered. A
+TOP-enable rearm sets the enables that it cycles, so the reset disables the
+serviced subtrees again after its rearm, and the tree reaches the registration
+with subtree 2 disabled under every rearm method. On teardown nova-core disables
+the vector at its leaf, so that no vector in the subtree can be delivered, then
+calls <code class="docutils literal notranslate"><span class="pre">free_irq()</span></code>, and disables the subtree last. Disabling the subtree
+earlier would let a handler still in flight enable it again through the
+<code class="docutils literal notranslate"><span class="pre">TOP_EN</span></code> cycle of its rearm, which would leave the subtree enabled with no
+handler registered. The driver's <code class="docutils literal notranslate"><span class="pre">Gpu</span></code> object, which owns the tree, holds the
+subtree enable, and a handler's registration holds only the enable of its own
+vector, so that tearing down one handler does not disable a subtree that another
+handler shares. nova-core tears down the registration before it frees the queue
+that the handler drains and the falcon that the handler reads, and before it
+unloads the GSP.</p>
+</section>
+<section id="draining-the-gsp-to-cpu-queue">
+<h3>Draining the GSP-to-CPU queue<a class="headerlink" href="#draining-the-gsp-to-cpu-queue" title="Link to this heading">¶</a></h3>
+<p>The queue carries command replies and unsolicited events, and a message's
+function code says which it is.</p>
+<ul class="simple">
+<li><p>A function code that matches the awaited reply: the message is decoded and
+returned to the caller that sent the command.</p></li>
+<li><p>Anything else is an event. An OS error record and a robust-channel record
+are logged at error level, and an unrecognized function code at warning
+level. The other known events (GSP logs, libos prints, assertion records,
+lifecycle notices) need no action and get no line of their own, because the
+receive trace at debug level already records every message's arrival with
+its sequence number, function code, and length.</p></li>
+</ul>
+<p>The sequence number takes no part in the match, because the GSP does not echo
+the command's sequence number on every reply. On r570 the reply to
+<code class="docutils literal notranslate"><span class="pre">UnloadingGuestDriver</span></code> carries sequence 0.</p>
+<p>The read pointer advances past every message that passes framing and checksum
+validation, whether it matched or was an event. A matched message that is too
+short to decode is the exception, and it stays at the queue head.</p>
+<p>A message's length is inside the region that the checksum covers, so once the
+framing or the checksum fails there is no trustworthy length with which to skip
+the message. Such a message also stays at the queue head, and every later
+receive fails on it with <code class="docutils literal notranslate"><span class="pre">EIO</span></code> until the device is reset.</p>
+<p>The polling path and the IRQ thread both read the queue under the command-queue
+mutex. Replies and events share one queue and one read pointer, so one lock is
+held across the whole drain. A thread waiting for a reply logs each event that
+arrives before the reply and keeps waiting. One deadline of 5 seconds applies to
+the whole wait, rather than a fresh timeout after each message, and the thread
+holds the mutex for the whole wait, so that no other caller consumes the message
+that it waits for.</p>
+<p>With one lock, a drain waits for an in-flight command's receive to finish or
+time out. For log and error records that delay does not matter.</p>
+</section>
+</section>
+</section>
+
+
+          </div>
+          
+        </div>
+      </div>
+    <div class="clearer"></div>
+  </div>
+    <div class="footer">
+      &#169;The kernel development community.
+      
+      |
+      Powered by <a href="https://www.sphinx-doc.org/">Sphinx 8.2.3</a>
+      &amp; <a href="https://alabaster.readthedocs.io">Alabaster 1.0.0</a>
+      
+      |
+      <a href="../../../_sources/gpu/nova/core/interrupts.rst.txt"
+          rel="nofollow">Page source</a>
+    </div>
+
+    
+
+    
+  </body>
+</html>
